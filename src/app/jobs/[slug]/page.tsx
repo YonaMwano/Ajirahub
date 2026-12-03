@@ -66,7 +66,7 @@ export default async function JobDetailPage({
 
       <main className="mx-auto max-w-3xl px-4 pt-8">
         <div className="mb-8">
-          <div className="flex items-center gap-2 text-sm text-gray-500 mb-3">
+          <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 mb-3">
             <Link href="/" className="hover:text-[#00A651]">
               Jobs
             </Link>
@@ -74,12 +74,12 @@ export default async function JobDetailPage({
             <span className="truncate">{typedJob.title}</span>
           </div>
 
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight leading-tight">
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight leading-tight text-gray-900 dark:text-white">
             {typedJob.title}
           </h1>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-600 dark:text-gray-300">
-            <span className="inline-flex items-center gap-1.5 font-medium">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-700 dark:text-gray-300">
+            <span className="inline-flex items-center gap-1.5 font-medium text-gray-900 dark:text-gray-100">
               <Building2 className="h-4 w-4" />
               {typedJob.company_name}
             </span>
