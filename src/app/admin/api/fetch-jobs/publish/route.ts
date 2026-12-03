@@ -17,9 +17,9 @@ export async function POST(req: Request) {
   const supabase = createServiceClient();
   let published = 0;
   let skipped = 0;
+  const errors: string[] = [];
 
   for (const job of jobs) {
-    // Final safety gate – never publish Unknown Company
     if (!isValidCompanyName(job.company_name)) {
       skipped++;
       continue;
@@ -30,12 +30,20 @@ export async function POST(req: Request) {
     }
 
     const baseSlug = slugify(`${job.title}-${job.company_name}`);
-    const slug = `${baseSlug}-${Date.now().toString(36)}`;
+    const slug = `${baseSlug}-${Date.now().toString(36)}-${Math.random()
+      .toString(36)
+      .slice(2, 6)}`;
+
+    const today = new Date().toISOString().slice(0, 10);
+    let deadline = job.deadline ? String(job.deadline).slice(0, 10) : null;
+    if (deadline && deadline < today) {
+      deadline = null;
+    }
 
     const { error } = await supabase.from("jobs").insert({
-      title: job.title.trim(),
+      title: String(job.title).trim(),
       slug,
-      company_name: job.company_name.trim(),
+      company_name: String(job.company_name).trim(),
       location: job.location || "Tanzania",
       region: job.region || null,
       salary_text: job.salary_text || "Negotiable",
@@ -46,13 +54,21 @@ export async function POST(req: Request) {
       source: job.source || "AI Fetched",
       category: job.category || "Other",
       status: "published",
-      deadline: job.deadline || null,
+      deadline,
       posted_at: new Date().toISOString(),
     });
 
-    if (!error) published++;
-    else skipped++;
+    if (!error) {
+      published++;
+    } else {
+      skipped++;
+      errors.push(error.message);
+    }
   }
 
-  return NextResponse.json({ published, skipped });
+  return NextResponse.json({
+    published,
+    skipped,
+    errors: errors.slice(0, 3),
+  });
 }

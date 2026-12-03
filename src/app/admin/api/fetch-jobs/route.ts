@@ -3,41 +3,44 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
 import { isValidCompanyName } from "@/lib/utils";
 
-const DEFAULT_PROMPT = `You are an expert Tanzania job aggregator.
+function todayPlusDays(days: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 
-Your task: Return ONLY real, high-quality current job openings available in Tanzania.
+const DEFAULT_PROMPT = `You are an expert Tanzania job aggregator with knowledge of current openings.
 
-STRICT RULES (must follow):
-1. NEVER use "Unknown Company", "N/A", "Company", "Employer", "Confidential", or empty company names.
-2. Every job MUST have a real company name (examples: Vodacom Tanzania, CRDB Bank, NMB Bank, TIGO, Airtel Tanzania, Ministry of Health, UNDP Tanzania, World Vision Tanzania, DHL Tanzania, Equity Bank, Absa Bank, Precision Air, Tanzania Ports Authority, etc.).
-3. Prefer jobs from these sources:
-   - BrighterMonday Tanzania
-   - ZoomTanzania / ZoomTanzania Jobs
-   - Ajira Portal (government)
-   - Official company career pages
-4. Locations must be real Tanzanian places: Dar es Salaam, Arusha, Mwanza, Dodoma, Zanzibar, Mbeya, Morogoro, Kilimanjaro, Tanga, Mtwara, or Remote.
-5. original_url must look like a real job link (https://... from brightermonday.co.tz, zoomtanzania.com, ajira.go.tz, or company domain).
-6. Include realistic salary in TZS when possible (e.g. "800,000 - 1,500,000 TZS" or "Negotiable").
-7. Description should be 2-4 clear paragraphs. Requirements as bullet-style text.
-8. Return between 10 and 18 jobs maximum.
-9. Categories: IT, Bank, Health, Teaching, Driver, Government, NGO, Accounting, Marketing, Engineering, Customer Service, Logistics.
+Return ONLY a pure JSON array of real, currently open job openings in Tanzania.
 
-Return ONLY a valid JSON array. No markdown, no explanation, no extra text.
+STRICT RULES:
+1. NEVER use company names like: Unknown, Unknown Company, N/A, NA, Company, Employer, Confidential, Private, TBD, None, or empty.
+2. Every job MUST have a real Tanzanian company name (examples: Vodacom Tanzania, CRDB Bank, NMB Bank, TIGO, Airtel Tanzania, Ministry of Health, UNDP Tanzania, World Vision Tanzania, DHL Tanzania, Equity Bank Tanzania, Absa Bank Tanzania, Precision Air, Tanzania Ports Authority, Stanbic Bank, Azam Group, Bakhresa Group, NBC Bank, TPB Bank, TTCL, HALOTEL, etc.).
+3. Focus on jobs posted in the LAST 7 DAYS that are STILL OPEN (deadline has not passed).
+4. Deadline must be today or a future date (e.g. ${todayPlusDays(7)}, ${todayPlusDays(14)}, ${todayPlusDays(21)}).
+5. Locations: Dar es Salaam, Arusha, Mwanza, Dodoma, Zanzibar, Mbeya, Morogoro, Kilimanjaro, Tanga, Mtwara, or Remote.
+6. original_url must start with https:// and look real (brightermonday.co.tz, zoomtanzania.com, ajira.go.tz, or company domain).
+7. salary_text in TZS when possible, or "Negotiable".
+8. description at least 2 short paragraphs. requirements as bullet text.
+9. Return 12 to 18 jobs.
+10. Categories: IT, Bank, Health, Teaching, Driver, Government, NGO, Accounting, Marketing, Engineering, Customer Service, Logistics.
 
-Example format of one job:
+Return ONLY the JSON array. No markdown, no explanation.
+
+Each object:
 {
-  "title": "Senior Software Developer",
-  "company_name": "Vodacom Tanzania",
+  "title": "Job Title",
+  "company_name": "Real Company Name",
   "location": "Dar es Salaam, Tanzania",
   "region": "Dar es Salaam",
-  "salary_text": "2,000,000 - 3,500,000 TZS",
-  "description": "Full description here...",
-  "requirements": "• Bachelor degree...\\n• 3+ years experience...",
-  "how_to_apply": "Apply via the official link or send CV to careers@company.co.tz",
-  "original_url": "https://www.brightermonday.co.tz/jobs/...",
+  "salary_text": "800,000 - 1,500,000 TZS",
+  "description": "About the role...",
+  "requirements": "• Degree...\\n• Experience...",
+  "how_to_apply": "Apply via the original link.",
+  "original_url": "https://www.brightermonday.co.tz/jobs/example",
   "source": "BrighterMonday",
   "category": "IT",
-  "deadline": "2026-12-25"
+  "deadline": "${todayPlusDays(14)}"
 }`;
 
 export async function POST() {
@@ -61,7 +64,11 @@ export async function POST() {
       .eq("id", 1)
       .single();
 
-    const userPrompt = settings?.ai_prompt?.trim() || DEFAULT_PROMPT;
+    // Always use strong default if settings prompt is empty or too short
+    const userPrompt =
+      settings?.ai_prompt && settings.ai_prompt.trim().length > 80
+        ? settings.ai_prompt.trim()
+        : DEFAULT_PROMPT;
 
     const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -75,30 +82,31 @@ export async function POST() {
           {
             role: "system",
             content:
-              "You are a precise JSON generator for Tanzania job listings. You never invent placeholder companies. You only return a pure JSON array of real-looking jobs with real company names. No markdown fences, no commentary.",
+              "You return ONLY a valid JSON array of Tanzania job objects. No markdown code fences. No commentary before or after the array. Every company_name must be a real organization name.",
           },
           {
             role: "user",
             content: userPrompt,
           },
         ],
-        temperature: 0.35,
-        max_tokens: 10000,
+        temperature: 0.45,
+        max_tokens: 12000,
       }),
     });
 
     if (!groqRes.ok) {
       const errText = await groqRes.text();
-      throw new Error(`Groq API error: ${errText}`);
+      throw new Error(`Groq API error (${groqRes.status}): ${errText.slice(0, 300)}`);
     }
 
     const groqData = await groqRes.json();
     let content = groqData.choices?.[0]?.message?.content || "[]";
 
-    // Clean markdown if model adds it
+    // Strip markdown fences and common wrappers
     content = content
       .replace(/```json\s*/gi, "")
       .replace(/```\s*/g, "")
+      .replace(/^\s*json\s*/i, "")
       .trim();
 
     let jobs: any[] = [];
@@ -117,18 +125,29 @@ export async function POST() {
 
     if (!Array.isArray(jobs)) jobs = [];
 
-    // Hard filter: remove bad companies and incomplete jobs
+    const today = new Date().toISOString().slice(0, 10);
+
+    // Quality filter – keep real companies, valid links, open deadlines
     const cleaned = jobs.filter((j) => {
       if (!j || typeof j !== "object") return false;
       if (!j.title || String(j.title).trim().length < 3) return false;
       if (!isValidCompanyName(j.company_name)) return false;
       if (!j.location || String(j.location).trim().length < 2) return false;
-      if (!j.description || String(j.description).trim().length < 30) return false;
-      if (!j.original_url || !String(j.original_url).startsWith("http")) return false;
+      if (!j.description || String(j.description).trim().length < 20) return false;
+
+      const url = String(j.original_url || "").trim();
+      if (!url.startsWith("http")) return false;
+
+      // If deadline exists and is in the past → skip
+      if (j.deadline) {
+        const dl = String(j.deadline).slice(0, 10);
+        if (dl < today) return false;
+      }
+
       return true;
     });
 
-    // Check duplicates against existing published jobs
+    // Duplicates against published jobs
     const { data: existing } = await supabase
       .from("jobs")
       .select("title, company_name")
@@ -136,7 +155,8 @@ export async function POST() {
 
     const existingSet = new Set(
       (existing || []).map(
-        (j) => `${j.title.toLowerCase().trim()}|${j.company_name.toLowerCase().trim()}`
+        (j) =>
+          `${j.title.toLowerCase().trim()}|${j.company_name.toLowerCase().trim()}`
       )
     );
 
@@ -145,21 +165,33 @@ export async function POST() {
         const key = `${String(j.title).toLowerCase().trim()}|${String(j.company_name).toLowerCase().trim()}`;
         return !existingSet.has(key);
       })
-      .map((j, i) => ({
-        tempId: `temp-${Date.now()}-${i}`,
-        title: String(j.title).trim(),
-        company_name: String(j.company_name).trim(),
-        location: String(j.location).trim(),
-        region: j.region || String(j.location).split(",")[0].trim() || "Dar es Salaam",
-        salary_text: j.salary_text || "Negotiable",
-        description: String(j.description).trim(),
-        requirements: j.requirements || "",
-        how_to_apply: j.how_to_apply || "Apply through the original link provided.",
-        original_url: String(j.original_url).trim(),
-        source: j.source || "BrighterMonday",
-        category: j.category || "Other",
-        deadline: j.deadline || null,
-      }));
+      .map((j, i) => {
+        // Ensure deadline is future if missing
+        let deadline = j.deadline ? String(j.deadline).slice(0, 10) : null;
+        if (!deadline || deadline < today) {
+          deadline = todayPlusDays(14);
+        }
+
+        return {
+          tempId: `temp-${Date.now()}-${i}`,
+          title: String(j.title).trim(),
+          company_name: String(j.company_name).trim(),
+          location: String(j.location).trim(),
+          region:
+            j.region ||
+            String(j.location).split(",")[0].trim() ||
+            "Dar es Salaam",
+          salary_text: j.salary_text || "Negotiable",
+          description: String(j.description).trim(),
+          requirements: j.requirements || "",
+          how_to_apply:
+            j.how_to_apply || "Apply through the original link provided.",
+          original_url: String(j.original_url).trim(),
+          source: j.source || "BrighterMonday",
+          category: j.category || "Other",
+          deadline,
+        };
+      });
 
     await supabase
       .from("fetch_logs")
@@ -168,21 +200,27 @@ export async function POST() {
         finished_at: new Date().toISOString(),
         jobs_found: jobs.length,
         jobs_new: newJobs.length,
-        jobs_duplicates: cleaned.length - newJobs.length,
+        jobs_duplicates: Math.max(0, cleaned.length - newJobs.length),
         details: {
           raw: jobs.length,
           after_quality_filter: cleaned.length,
           published_candidates: newJobs.length,
+          rejected_bad_company: jobs.length - cleaned.length,
         },
       })
       .eq("id", log?.id);
 
     return NextResponse.json({
+      success: true,
       jobs_found: jobs.length,
       jobs_new: newJobs.length,
       jobs_duplicates: Math.max(0, cleaned.length - newJobs.length),
       rejected_bad_company: jobs.length - cleaned.length,
       preview: newJobs,
+      message:
+        newJobs.length === 0
+          ? "No new jobs after filters. Try again or check Groq response."
+          : `${newJobs.length} new jobs ready to publish.`,
     });
   } catch (err: any) {
     console.error("Fetch error:", err);
@@ -199,7 +237,7 @@ export async function POST() {
     }
 
     return NextResponse.json(
-      { error: err.message || "Fetch failed" },
+      { error: err.message || "Fetch failed", success: false },
       { status: 500 }
     );
   }

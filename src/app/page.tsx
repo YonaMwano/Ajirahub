@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { TopBar } from "@/components/layout/TopBar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
@@ -16,7 +16,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { Job } from "@/types";
-import { createServiceClient } from "@/lib/supabase/server";
+
+// Always fetch fresh jobs (no static cache)
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 const REGIONS = [
   "Dar es Salaam",
@@ -57,13 +60,17 @@ export default async function HomePage({
   const supabase = await createClient();
   const service = createServiceClient();
 
+  const today = new Date().toISOString().slice(0, 10);
+
+  // Show published jobs that are still open (deadline null OR deadline >= today)
   let query = supabase
     .from("jobs")
     .select("*")
     .eq("status", "published")
+    .or(`deadline.is.null,deadline.gte.${today}`)
     .order("is_featured", { ascending: false })
     .order("posted_at", { ascending: false })
-    .limit(40);
+    .limit(50);
 
   if (params.q) {
     query = query.or(
@@ -82,9 +89,9 @@ export default async function HomePage({
   const { count: totalJobs } = await supabase
     .from("jobs")
     .select("*", { count: "exact", head: true })
-    .eq("status", "published");
+    .eq("status", "published")
+    .or(`deadline.is.null,deadline.gte.${today}`);
 
-  // Load ad codes
   const { data: settings } = await service
     .from("settings")
     .select("ad_popunder, ad_socialbar, ad_extra")
@@ -97,7 +104,6 @@ export default async function HomePage({
     <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#0A0A0A] pb-20 md:pb-0">
       <TopBar />
 
-      {/* Adsterra scripts */}
       <AdScripts
         popunder={settings?.ad_popunder}
         socialbar={settings?.ad_socialbar}
@@ -110,7 +116,8 @@ export default async function HomePage({
             Nafasi za Kazi Tanzania – Leo
           </h1>
           <p className="mt-1.5 text-sm text-gray-500">
-            {(totalJobs || 0).toLocaleString()} jobs • Updated daily • Dar es Salaam, Mwanza, Arusha...
+            {(totalJobs || 0).toLocaleString()} open jobs • Updated daily • Dar
+            es Salaam, Mwanza, Arusha...
           </p>
 
           <div className="mt-4 flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
@@ -152,7 +159,10 @@ export default async function HomePage({
                           ...(params.q && { q: params.q }),
                           ...(params.region && { region: params.region }),
                         }).toString()}`
-                      : `/?${new URLSearchParams({ ...params, category: cat.value }).toString()}`
+                      : `/?${new URLSearchParams({
+                          ...params,
+                          category: cat.value,
+                        }).toString()}`
                   }
                   className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
                     active
@@ -172,7 +182,9 @@ export default async function HomePage({
           <div className="flex-1 min-w-0">
             {typedJobs.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 py-20 text-center">
-                <p className="text-gray-500">No jobs found. Try different filters or check back soon.</p>
+                <p className="text-gray-500">
+                  No open jobs found. Try different filters or check back soon.
+                </p>
               </div>
             ) : (
               <div className="space-y-4">
