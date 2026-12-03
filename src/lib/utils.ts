@@ -57,10 +57,39 @@ export function isValidCompanyName(name?: string | null): boolean {
 }
 
 
+/** Coerce any AI field to plain text */
+export function asText(input: unknown): string {
+  if (input == null) return "";
+  if (typeof input === "string") return input;
+  if (Array.isArray(input)) {
+    return input
+      .map((item) => {
+        if (typeof item === "string") return item;
+        if (item && typeof item === "object") {
+          return Object.values(item as Record<string, unknown>)
+            .filter((v) => typeof v === "string")
+            .join(" ");
+        }
+        return String(item ?? "");
+      })
+      .filter(Boolean)
+      .join("\n");
+  }
+  if (typeof input === "object") {
+    try {
+      return JSON.stringify(input);
+    } catch {
+      return String(input);
+    }
+  }
+  return String(input);
+}
+
 /** Remove AI markdown fences and decorative markers from job text */
-export function stripAiMarkdown(input: string): string {
-  if (!input) return "";
-  return input
+export function stripAiMarkdown(input: unknown): string {
+  const text = asText(input);
+  if (!text) return "";
+  return text
     .replace(/```[\w]*\n?/g, "")
     .replace(/```/g, "")
     .replace(/^#{1,6}\s+/gm, "")

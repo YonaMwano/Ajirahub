@@ -1,6 +1,12 @@
 import * as cheerio from "cheerio";
 import { callGroq, extractJsonArray, LONG_STYLE_RULES, todayPlus } from "./polish";
 
+function asString(v: unknown): string {
+  if (v == null) return "";
+  if (typeof v === "string") return v;
+  return String(v);
+}
+
 async function fetchHtml(url: string) {
   const res = await fetch(url, {
     headers: {
@@ -11,7 +17,8 @@ async function fetchHtml(url: string) {
     next: { revalidate: 0 },
   });
   if (!res.ok) throw new Error(`Failed ${url}: ${res.status}`);
-  return res.text();
+  const html = await res.text();
+  return asString(html);
 }
 
 function absUrl(base: string, href: string) {
@@ -33,12 +40,11 @@ export async function scrapeMitihaniLinks(limit = 8): Promise<
   const items: { url: string; title: string }[] = [];
 
   $("a[href]").each((_, el) => {
-    const href = $(el).attr("href") || "";
-    const title = $(el).text().replace(/\s+/g, " ").trim();
+    const href = asString($(el).attr("href"));
+    const title = asString($(el).text()).replace(/\s+/g, " ").trim();
     if (!href || title.length < 12) return;
     const full = absUrl(base, href);
     if (!full.includes("careers.mitihani.co.tz")) return;
-    // typical post URLs /2026/12/slug or /2025/
     if (!/\/20\d{2}\/\d{2}\//.test(full)) return;
     if (seen.has(full)) return;
     seen.add(full);
@@ -64,8 +70,8 @@ export async function scrapeNectaLinks(limit = 6): Promise<
       const html = await fetchHtml(base);
       const $ = cheerio.load(html);
       $("a[href]").each((_, el) => {
-        const href = $(el).attr("href") || "";
-        const title = $(el).text().replace(/\s+/g, " ").trim();
+        const href = asString($(el).attr("href"));
+        const title = asString($(el).text()).replace(/\s+/g, " ").trim();
         if (!href || title.length < 15) return;
         const full = absUrl(base, href);
         if (!full.includes("nectapastpapers.com")) return;
@@ -76,7 +82,6 @@ export async function scrapeNectaLinks(limit = 6): Promise<
           full.includes("/page/")
         )
           return;
-        // prefer job-looking paths
         if (
           !/job|vacancy|vacancies|ajira|career|position|hiring/i.test(
             full + " " + title
@@ -102,34 +107,45 @@ async function extractArticleText(url: string) {
   const $ = cheerio.load(html);
   $("script, style, nav, footer, aside, .ads, .advertisement").remove();
   const title =
-    $("h1").first().text().trim() ||
-    $("title").text().trim() ||
+    asString($("h1").first().text()).trim() ||
+    asString($("title").text()).trim() ||
     "";
-  // main content heuristics
-  const content =
+  const content = asString(
     $("article").text() ||
-    $(".entry-content").text() ||
-    $(".post-content").text() ||
-    $("main").text() ||
-    $("body").text();
+      $(".entry-content").text() ||
+      $(".post-content").text() ||
+      $("main").text() ||
+      $("body").text() ||
+      ""
+  );
   const text = content.replace(/\s+/g, " ").trim().slice(0, 6000);
   return { title, text };
 }
 
 /** Scrape sources then AI polish into long structured jobs. Keeps REAL page URLs. */
 export async function runScrapeMethod() {
-  const links = [
-    ...(await scrapeMitihaniLinks(8)),
-    ...(await scrapeNectaLinks(6)),
-  ];
+  let mitihani: { url: string; title: string }[] = [];
+  let necta: { url: string; title: string }[] = [];
+
+  try {
+    mitihani = await scrapeMitihaniLinks(8);
+  } catch (e: any) {
+    console.error("Mitihani scrape failed", e?.message);
+  }
+  try {
+    necta = await scrapeNectaLinks(6);
+  } catch (e: any) {
+    console.error("Necta scrape failed", e?.message);
+  }
+
+  const links = [...mitihani, ...necta];
 
   if (links.length === 0) {
     throw new Error(
-      "Could not read job links from Mitihani or Necta. Sites may be down or blocked."
+      "Could not read job links from Mitihani or Necta. Sites may be down or blocked from the server."
     );
   }
 
-  // Fetch a subset of articles for body text
   const articles: { url: string; title: string; text: string }[] = [];
   for (const link of links.slice(0, 10)) {
     try {
@@ -137,7 +153,7 @@ export async function runScrapeMethod() {
       articles.push({
         url: link.url,
         title: art.title || link.title,
-        text: art.text,
+        text: art.text || "",
       });
     } catch {
       articles.push({ url: link.url, title: link.title, text: "" });
@@ -147,7 +163,7 @@ export async function runScrapeMethod() {
   const payload = articles
     .map(
       (a, i) =>
-        `JOB ${i + 1}\nSource URL (MUST keep as original_url): ${a.url}\nTitle: ${a.title}\nExtracted text: ${a.text.slice(0, 2500)}`
+        `JOB ${i + 1}\nSource URL (MUST keep as original_url): ${a.url}\nTitle: ${a.title}\nExtracted text: ${asString(a.text).slice(0, 2500)}`
     )
     .join("\n\n---\n\n");
 
@@ -160,8 +176,10 @@ CRITICAL:
 - Expand into LONG descriptions (180–350 words) using the extracted text. Do not invent a different employer.
 - If text is thin, expand professionally but keep the same company and role.
 - application_email only if an email appears in the text.
+- application_address: full multi-line block if P.O. Box or office address appears (keep line breaks with \\n).
 - deadline: use date from text if present and future, else ${todayPlus(14)}.
 - source: "Mitihani Careers" if URL has mitihani, else "Necta Jobs".
+- description, requirements, how_to_apply must be STRINGS (not arrays).
 
 Return a JSON array of objects with fields:
 title, company_name, location, region, salary_text, description, requirements, how_to_apply, original_url, application_email, application_address, source, category, deadline
@@ -171,21 +189,27 @@ ${payload}`;
 
   const raw = await callGroq(
     prompt,
-    "Return ONLY a valid JSON array. Keep each original_url exactly as provided."
+    "Return ONLY a valid JSON array. Keep each original_url exactly as provided. All text fields must be strings."
   );
   const jobs = extractJsonArray(raw);
 
-  // Force real URLs from scrape
-  return jobs.map((j, i) => {
+  return jobs.map((j: any, i: number) => {
     const src = articles[i] || articles[0];
     return {
       ...j,
-      original_url: src?.url || j.original_url,
+      title: asString(j?.title),
+      company_name: asString(j?.company_name || j?.company),
+      description: asString(j?.description),
+      requirements: asString(j?.requirements),
+      how_to_apply: asString(j?.how_to_apply),
+      application_email: asString(j?.application_email) || null,
+      application_address: asString(j?.application_address) || null,
+      original_url: src?.url || asString(j?.original_url),
       source: String(src?.url || "").includes("mitihani")
         ? "Mitihani Careers"
         : String(src?.url || "").includes("necta")
           ? "Necta Jobs"
-          : j.source || "Scraped",
+          : asString(j?.source) || "Scraped",
     };
   });
 }

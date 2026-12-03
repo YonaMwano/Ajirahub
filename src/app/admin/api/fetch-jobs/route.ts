@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
-import { isValidCompanyName, stripAiMarkdown, normalizeCategory } from "@/lib/utils";
+import { isValidCompanyName, stripAiMarkdown, normalizeCategory, asText } from "@/lib/utils";
 import { runScrapeMethod } from "@/lib/fetchers/scrape";
 import { runRssMethod } from "@/lib/fetchers/rss";
 import { runManualMethod } from "@/lib/fetchers/manual";
@@ -107,7 +107,7 @@ function normalizeJobs(jobs: any[]) {
         }
       }
 
-      const description = String(j.description || "").trim();
+      const description = asText(j.description).trim();
       const longDescription =
         description.length >= 160
           ? description
