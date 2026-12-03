@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
-import { slugify, isValidCompanyName } from "@/lib/utils";
+import { slugify, isValidCompanyName, normalizeCategory } from "@/lib/utils";
 
 export async function POST(req: Request) {
   const session = await getAdminSession();
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
       application_email: job.application_email || null,
       application_address: job.application_address || null,
       source: job.source || "AI Fetched",
-      category: job.category || "Other",
+      category: normalizeCategory(job.category, String(job.title || ""), String(job.description || "")),
       status: "published",
       deadline,
       posted_at: new Date().toISOString(),

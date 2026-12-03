@@ -38,12 +38,16 @@ const REGIONS = [
 const CATEGORIES = [
   { name: "All", icon: Briefcase, value: "" },
   { name: "Bank", icon: Building2, value: "Bank" },
+  { name: "IT", icon: Laptop, value: "IT" },
   { name: "Health", icon: Briefcase, value: "Health" },
   { name: "Teaching", icon: GraduationCap, value: "Teaching" },
-  { name: "Driver", icon: Truck, value: "Driver" },
-  { name: "IT", icon: Laptop, value: "IT" },
   { name: "Government", icon: Landmark, value: "Government" },
   { name: "NGO", icon: Leaf, value: "NGO" },
+  { name: "Driver", icon: Truck, value: "Driver" },
+  { name: "Accounting", icon: Building2, value: "Accounting" },
+  { name: "Marketing", icon: Briefcase, value: "Marketing" },
+  { name: "Engineering", icon: Laptop, value: "Engineering" },
+  { name: "Logistics", icon: Truck, value: "Logistics" },
 ];
 
 interface SearchParams {
@@ -82,6 +86,7 @@ export default async function HomePage({
     query = query.ilike("region", `%${params.region}%`);
   }
   if (params.category) {
+    // Exact match on normalized category (Bank, IT, Health, ...)
     query = query.eq("category", params.category);
   }
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
-import { isValidCompanyName, stripAiMarkdown } from "@/lib/utils";
+import { isValidCompanyName, stripAiMarkdown, normalizeCategory } from "@/lib/utils";
 import { runScrapeMethod } from "@/lib/fetchers/scrape";
 import { runRssMethod } from "@/lib/fetchers/rss";
 import { runManualMethod } from "@/lib/fetchers/manual";
@@ -62,6 +62,19 @@ function normalizeJobs(jobs: any[]) {
           .join("\n")
           .slice(0, 500);
       }
+      // Always try to attach P.O. Box if present in text but missing from address
+      const poMatch = blob.match(/P\.?\s*O\.?\s*Box\s*[\d][\d\w\/\-]*/i);
+      if (poMatch) {
+        if (!address) {
+          // Expand a few lines around P.O. Box if possible
+          const idx = blob.toLowerCase().indexOf(poMatch[0].toLowerCase());
+          const slice = blob.slice(Math.max(0, idx - 120), idx + 160);
+          const lines = slice.split(/\n/).map((l: string) => l.trim()).filter(Boolean);
+          address = lines.slice(0, 8).join("\n").slice(0, 500) || poMatch[0];
+        } else if (!/p\.?\s*o\.?\s*box/i.test(address)) {
+          address = `${address}\n${poMatch[0]}`.slice(0, 500);
+        }
+      }
 
       if (!url.startsWith("http") && !url.startsWith("mailto:")) {
         if (email) {
@@ -120,7 +133,7 @@ function normalizeJobs(jobs: any[]) {
         application_email: email,
         application_address: address,
         source: j.source || "AjiraHub",
-        category: j.category || "Other",
+        category: normalizeCategory(j.category, String(j.title || ""), String(j.description || "")),
         deadline,
       };
     });

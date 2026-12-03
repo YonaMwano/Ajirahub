@@ -71,3 +71,30 @@ export function stripAiMarkdown(input: string): string {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
+
+
+/** Map free-text category to public filter pills */
+export function normalizeCategory(raw?: string | null, title = "", description = ""): string {
+  const s = `${raw || ""} ${title} ${description}`.toLowerCase();
+  if (/\b(bank|banking|microfinance|micro-finance|treasury|liability officer|credit officer)\b/.test(s)) return "Bank";
+  if (/\b(account|finance manager|cpa|auditor|bookkeep)\b/.test(s) && !/\bbank\b/.test(s)) return "Accounting";
+  if (/\b(health|nurse|medical|hospital|clinical|pharmacy|doctor)\b/.test(s)) return "Health";
+  if (/\b(teach|teacher|lecturer|tutor|education|school|university)\b/.test(s)) return "Teaching";
+  if (/\b(driver|driving|transport officer)\b/.test(s)) return "Driver";
+  if (/\b(it\b|ict|software|developer|programmer|network|system admin|cyber|data scientist)\b/.test(s)) return "IT";
+  if (/\b(government|ministry|halmashauri|psrs|public service|civil servant|ajira portal)\b/.test(s)) return "Government";
+  if (/\b(ngo|non-?profit|humanitarian|world vision|undp|unicef|care international)\b/.test(s)) return "NGO";
+  if (/\b(market|sales|brand|communication)\b/.test(s)) return "Marketing";
+  if (/\b(engineer|engineering|mechanical|electrical|civil)\b/.test(s)) return "Engineering";
+  if (/\b(customer service|call centre|call center|front desk|receptionist)\b/.test(s)) return "Customer Service";
+  if (/\b(logistics|warehouse|supply chain|procurement)\b/.test(s)) return "Logistics";
+  const known = [
+    "Bank", "Health", "Teaching", "Driver", "IT", "Government", "NGO",
+    "Accounting", "Marketing", "Engineering", "Customer Service", "Logistics", "Other",
+  ];
+  if (raw) {
+    const hit = known.find((k) => k.toLowerCase() === raw.trim().toLowerCase());
+    if (hit) return hit;
+  }
+  return "Other";
+}
