@@ -53,7 +53,7 @@ Raw content:
 ${pageText.slice(0, 6500)}
 
 Return a JSON array with a single object:
-title, company_name, location, region, salary_text, description, requirements, how_to_apply, original_url, application_email, source, category, deadline`;
+title, company_name, location, region, salary_text, description, requirements, how_to_apply, original_url, application_email, application_address, source, category, deadline`;
 
   const raw = await callGroq(
     prompt,

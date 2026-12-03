@@ -13,6 +13,8 @@ export interface Job {
   requirements: string | null;
   how_to_apply: string | null;
   original_url: string;
+  application_email?: string | null;
+  application_address?: string | null;
   source: string;
   category: string | null;
   is_featured: boolean;

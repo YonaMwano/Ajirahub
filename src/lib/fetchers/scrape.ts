@@ -164,7 +164,7 @@ CRITICAL:
 - source: "Mitihani Careers" if URL has mitihani, else "Necta Jobs".
 
 Return a JSON array of objects with fields:
-title, company_name, location, region, salary_text, description, requirements, how_to_apply, original_url, application_email, source, category, deadline
+title, company_name, location, region, salary_text, description, requirements, how_to_apply, original_url, application_email, application_address, source, category, deadline
 
 Input vacancies:
 ${payload}`;

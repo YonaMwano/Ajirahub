@@ -18,7 +18,7 @@ Deadlines between ${todayPlus(8)} and ${todayPlus(22)}.
 Titles like Mitihani: "Role (N) Job Vacancy at Company – City Month Year"
 
 Return JSON array with fields:
-title, company_name, location, region, salary_text, description, requirements, how_to_apply, original_url, application_email, source, category, deadline`;
+title, company_name, location, region, salary_text, description, requirements, how_to_apply, original_url, application_email, application_address, source, category, deadline`;
 
   const raw = await callGroq(
     prompt,

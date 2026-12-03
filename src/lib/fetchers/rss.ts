@@ -100,7 +100,7 @@ ${LONG_STYLE_RULES}
 - deadline default ${todayPlus(14)} if unknown.
 
 Return JSON array with:
-title, company_name, location, region, salary_text, description, requirements, how_to_apply, original_url, application_email, source, category, deadline
+title, company_name, location, region, salary_text, description, requirements, how_to_apply, original_url, application_email, application_address, source, category, deadline
 
 ${payload}`;
 

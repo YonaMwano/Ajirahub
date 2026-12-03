@@ -51,6 +51,8 @@ export async function POST(req: Request) {
       requirements: job.requirements || null,
       how_to_apply: job.how_to_apply || null,
       original_url: job.original_url,
+      application_email: job.application_email || null,
+      application_address: job.application_address || null,
       source: job.source || "AI Fetched",
       category: job.category || "Other",
       status: "published",

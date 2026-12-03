@@ -26,13 +26,33 @@ function normalizeJobs(jobs: any[]) {
       if (deadline < today) deadline = todayPlus(14);
 
       let url = String(j.original_url || "").trim();
+      const blob = `${j.how_to_apply || ""} ${j.description || ""} ${j.requirements || ""}`;
       const email =
         j.application_email ||
         j.apply_email ||
-        (String(j.how_to_apply || "").match(
+        j.email ||
+        (blob.match(
           /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/
         ) || [])[0] ||
         null;
+
+      // Physical / postal application address if present
+      let address =
+        j.application_address ||
+        j.apply_address ||
+        j.postal_address ||
+        j.address ||
+        null;
+      if (!address) {
+        const box = blob.match(
+          /P\.?\s*O\.?\s*Box\s*[\d\w\/\-]+[^\n,]*(?:,\s*[A-Za-z][A-Za-z\s]+)?/i
+        );
+        const street = blob.match(
+          /(?:submit|deliver|send|hand)\s+(?:applications?|CV|documents?)\s+(?:to|at)\s*:?\s*([^\n]{15,120})/i
+        );
+        address = (box && box[0]) || (street && street[1]?.trim()) || null;
+      }
+      if (address) address = String(address).replace(/\s+/g, " ").trim().slice(0, 200);
 
       if (!url.startsWith("http") && !url.startsWith("mailto:")) {
         if (email) {
@@ -44,12 +64,24 @@ function normalizeJobs(jobs: any[]) {
 
       let how = String(j.how_to_apply || "").trim();
       if (how.length < 40) {
-        if (email) {
+        if (email && address) {
+          how = `Mode of Application\n\n1. Prepare your CV, cover letter and copies of certificates.\n2. Email applications to ${email} with the job title in the subject line.\n3. Or deliver hard copies to: ${address}\n4. Submit before the deadline. Only shortlisted candidates will be contacted.`;
+        } else if (email) {
           how = `Mode of Application\n\nInterested candidates should submit a detailed CV, cover letter and copies of relevant certificates to ${email} before the deadline.\n\nIndicate the position applied for in the email subject line.\n\nOnly shortlisted candidates will be contacted.`;
+        } else if (address) {
+          how = `Mode of Application\n\nSubmit a hard-copy application (CV, cover letter and certificates) to:\n${address}\n\nApplications must reach this address before the deadline. Only shortlisted candidates will be contacted.`;
         } else if (url.includes("ajira.go.tz")) {
           how = `Mode of Application\n\nApply through the official Ajira Portal. Create an account, search for this vacancy, upload your documents and submit before the deadline.\n\nOnly applications submitted via the portal will be considered.`;
         } else {
           how = `Mode of Application\n\nApply through the official application channel for this vacancy before the deadline. Prepare your CV, cover letter and certificates. Only shortlisted candidates will be contacted.`;
+        }
+      } else {
+        // Enrich existing how_to_apply if contacts missing from text
+        if (email && !how.includes(email)) {
+          how += `\n\nApplication email: ${email}`;
+        }
+        if (address && !how.toLowerCase().includes(address.toLowerCase().slice(0, 20))) {
+          how += `\n\nApplication address: ${address}`;
         }
       }
 
@@ -77,6 +109,7 @@ function normalizeJobs(jobs: any[]) {
         how_to_apply: stripAiMarkdown(how),
         original_url: url,
         application_email: email,
+        application_address: address,
         source: j.source || "AjiraHub",
         category: j.category || "Other",
         deadline,

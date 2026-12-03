@@ -89,8 +89,15 @@ DESCRIPTION must be 180–350 words covering:
 REQUIREMENTS must list 6–10 bullets (education, experience, skills, soft skills, other).
 
 HOW_TO_APPLY must use "Mode of Application" heading style with clear steps.
-Do NOT dump raw URLs alone. Write: "Apply via the official careers portal" or "Send your CV by email to ..." and put the actual URL only in original_url field (or email in application_email).
+Do NOT dump raw URLs alone. Write: "Apply via the official careers portal" or "Send your CV by email to ..." and put the actual URL only in original_url field.
 
+ALWAYS extract application contacts when present in the source:
+- application_email: any careers@, hr@, recruitment@, or other apply email
+- application_address: physical postal / office address for submitting hard-copy applications (e.g. "P.O. Box 123, Dar es Salaam" or street address)
+- original_url: online application portal or vacancy page URL
+
+If an address or email is found, include it clearly in how_to_apply steps as well as in the dedicated fields.
+Never invent fake emails or addresses — only use what appears in the source or is clearly the employer's standard contact.
 Never invent fake company names. Prefer real Tanzania employers.
 Deadlines must be in the future.
 `;

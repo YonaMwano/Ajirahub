@@ -132,6 +132,27 @@ export default async function JobDetailPage({
             <>
               <h2 className="text-lg font-bold mt-8 mb-3 text-gray-900 dark:text-white">How to Apply</h2>
               <LinkifiedText text={stripAiMarkdown(typedJob.how_to_apply || "")} />
+              {(typedJob.application_email || typedJob.application_address) && (
+                <div className="mt-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 p-4 space-y-2 text-sm text-gray-800 dark:text-gray-200">
+                  {typedJob.application_email && (
+                    <p>
+                      <span className="font-semibold text-gray-900 dark:text-white">Application email: </span>
+                      <a
+                        href={`mailto:${typedJob.application_email}?subject=${encodeURIComponent("Application: " + typedJob.title)}`}
+                        className="font-medium text-[#00A651] underline underline-offset-2"
+                      >
+                        {typedJob.application_email}
+                      </a>
+                    </p>
+                  )}
+                  {typedJob.application_address && (
+                    <p>
+                      <span className="font-semibold text-gray-900 dark:text-white">Application address: </span>
+                      {typedJob.application_address}
+                    </p>
+                  )}
+                </div>
+              )}
               <div className="mt-5">
                 <a
                   href={typedJob.original_url}

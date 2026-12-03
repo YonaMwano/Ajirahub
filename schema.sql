@@ -122,3 +122,8 @@ begin
     and deadline < current_date;
 end;
 $$ language plpgsql;
+
+
+-- Application contact fields (run safely on existing DB)
+alter table public.jobs add column if not exists application_email text;
+alter table public.jobs add column if not exists application_address text;
