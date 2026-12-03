@@ -8,6 +8,7 @@ import { MapPin, Clock, Building2, ExternalLink, Share2 } from "lucide-react";
 import { formatSalary, timeAgo } from "@/lib/utils";
 import type { Job } from "@/types";
 import Link from "next/link";
+import { LinkifiedText } from "@/components/jobs/LinkifiedText";
 
 export default async function JobDetailPage({
   params,
@@ -136,8 +137,19 @@ export default async function JobDetailPage({
           {typedJob.how_to_apply && (
             <>
               <h2 className="text-lg font-bold mt-8 mb-3">How to Apply</h2>
-              <div className="whitespace-pre-wrap text-gray-700 dark:text-gray-300 leading-relaxed">
-                {typedJob.how_to_apply}
+              <LinkifiedText text={typedJob.how_to_apply} />
+              <div className="mt-4">
+                <a
+                  href={typedJob.original_url}
+                  target={typedJob.original_url?.startsWith("mailto:") ? undefined : "_blank"}
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#00A651] px-5 py-2.5 text-sm font-semibold text-[#00A651] hover:bg-green-50 transition"
+                >
+                  {typedJob.original_url?.startsWith("mailto:")
+                    ? "Send CV by Email"
+                    : "Continue to Application"}
+                  <ExternalLink className="h-4 w-4" />
+                </a>
               </div>
             </>
           )}
