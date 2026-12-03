@@ -1,0 +1,25 @@
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+export function formatSalary(min?: number | null, max?: number | null, text?: string | null) {
+  if (text) return text;
+  if (!min && !max) return "Negotiable";
+  if (min && max) return `${(min / 1000).toFixed(0)}k - ${(max / 1000).toFixed(0)}k`;
+  if (min) return `From ${(min / 1000).toFixed(0)}k`;
+  return `Up to ${(max! / 1000).toFixed(0)}k`;
+}
+
+export function timeAgo(date: string | Date) {
+  const now = new Date();
+  const past = new Date(date);
+  const seconds = Math.floor((now.getTime() - past.getTime()) / 1000);
+  if (seconds < 60) return "Just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} hours ago`;
+  if (seconds < 604800) return `${Math.floor(seconds / 86400)} days ago`;
+  return past.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
