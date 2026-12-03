@@ -8,7 +8,7 @@ export function LinkifiedText({ text }: { text: string }) {
   );
 
   return (
-    <div className="whitespace-pre-wrap text-gray-700 dark:text-gray-300 leading-relaxed">
+    <div className="whitespace-pre-wrap text-gray-800 dark:text-gray-200 leading-relaxed">
       {parts.map((part, i) => {
         if (/^https?:\/\//i.test(part)) {
           const label = part.includes("ajira.go.tz")

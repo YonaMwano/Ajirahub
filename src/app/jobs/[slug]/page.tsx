@@ -113,16 +113,16 @@ export default async function JobDetailPage({
           )}
         </div>
 
-        <article className="prose prose-sm dark:prose-invert max-w-none mb-10">
-          <h2 className="text-lg font-bold mb-3">About the Job</h2>
-          <div className="whitespace-pre-wrap text-gray-700 dark:text-gray-300 leading-relaxed">
+        <article className="max-w-none mb-10 text-gray-800 dark:text-gray-200">
+          <h2 className="text-lg font-bold mb-3 text-gray-900 dark:text-white">About the Job</h2>
+          <div className="whitespace-pre-wrap text-gray-800 dark:text-gray-200 leading-relaxed">
             {stripAiMarkdown(typedJob.description)}
           </div>
 
           {typedJob.requirements && (
             <>
-              <h2 className="text-lg font-bold mt-8 mb-3">Requirements</h2>
-              <div className="whitespace-pre-wrap text-gray-700 dark:text-gray-300 leading-relaxed">
+              <h2 className="text-lg font-bold mt-8 mb-3 text-gray-900 dark:text-white">Requirements</h2>
+              <div className="whitespace-pre-wrap text-gray-800 dark:text-gray-200 leading-relaxed">
                 {stripAiMarkdown(typedJob.requirements || "")}
               </div>
             </>
@@ -130,7 +130,7 @@ export default async function JobDetailPage({
 
           {typedJob.how_to_apply && (
             <>
-              <h2 className="text-lg font-bold mt-8 mb-3">How to Apply</h2>
+              <h2 className="text-lg font-bold mt-8 mb-3 text-gray-900 dark:text-white">How to Apply</h2>
               <LinkifiedText text={stripAiMarkdown(typedJob.how_to_apply || "")} />
               <div className="mt-5">
                 <a
@@ -178,7 +178,7 @@ export default async function JobDetailPage({
 
         {similar && similar.length > 0 && (
           <section>
-            <h2 className="text-lg font-bold mb-4">Similar Jobs</h2>
+            <h2 className="text-lg font-bold mb-4 text-gray-900 dark:text-white">Similar Jobs</h2>
             <div className="space-y-4">
               {(similar as Job[]).map((j) => (
                 <JobCard key={j.id} job={j} />
