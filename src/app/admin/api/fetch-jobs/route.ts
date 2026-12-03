@@ -19,8 +19,8 @@ function extractJsonArray(text: string): any[] {
   try {
     const parsed = JSON.parse(content);
     if (Array.isArray(parsed)) return parsed;
-    if (parsed && Array.isArray(parsed.jobs)) return parsed.jobs;
-    if (parsed && Array.isArray(parsed.data)) return parsed.data;
+    if (parsed?.jobs && Array.isArray(parsed.jobs)) return parsed.jobs;
+    if (parsed?.data && Array.isArray(parsed.data)) return parsed.data;
   } catch {}
 
   const start = content.indexOf("[");
@@ -33,10 +33,8 @@ function extractJsonArray(text: string): any[] {
   }
 
   try {
-    const start2 = content.indexOf("[");
-    const end2 = content.lastIndexOf("]");
-    if (start2 !== -1 && end2 > start2) {
-      let slice = content.slice(start2, end2 + 1);
+    if (start !== -1 && end > start) {
+      let slice = content.slice(start, end + 1);
       slice = slice.replace(/,\s*]/g, "]").replace(/,\s*}/g, "}");
       const parsed = JSON.parse(slice);
       if (Array.isArray(parsed)) return parsed;
@@ -59,7 +57,7 @@ async function callGroq(prompt: string, system: string) {
         { role: "system", content: system },
         { role: "user", content: prompt },
       ],
-      temperature: 0.45,
+      temperature: 0.4,
       max_tokens: 16000,
     }),
   });
@@ -73,47 +71,52 @@ async function callGroq(prompt: string, system: string) {
   return data.choices?.[0]?.message?.content || "";
 }
 
-/** Build a realistic apply method for the job */
-function buildApplyInfo(job: any) {
-  const company = String(job.company_name || job.company || "Company").trim();
-  const title = String(job.title || "Job").trim();
-  const slug = title
+function slugifyTitle(title: string) {
+  return title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
-    .slice(0, 60);
+    .slice(0, 70);
+}
 
-  // Prefer AI-provided email
+/** Professional apply link diversification (Mitihani / Necta / official portals) */
+function buildApplyInfo(job: any, index: number) {
+  const company = String(job.company_name || job.company || "Company").trim();
+  const title = String(job.title || "Job").trim();
+  const slug = slugifyTitle(title);
+  const companySlug = slugifyTitle(company);
+
   let email =
     job.application_email ||
     job.apply_email ||
     job.email ||
     null;
 
-  // Extract email from how_to_apply / description if present
   const blob = `${job.how_to_apply || ""} ${job.description || ""}`;
   const emailMatch = blob.match(
     /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/
   );
   if (!email && emailMatch) email = emailMatch[0];
 
-  // Known company career domains (realistic portals)
+  // Official / known portals
   const companyPortals: Record<string, string> = {
-    "vodacom": "https://www.vodacom.co.tz/careers",
-    "crdb": "https://crdbbank.co.tz/careers",
-    "nmb": "https://www.nmbbank.co.tz/careers",
-    "tigo": "https://www.tigo.co.tz/careers",
-    "airtel": "https://www.airtel.co.tz/careers",
-    "equity": "https://ke.equitybankgroup.com/careers",
-    "absa": "https://www.absa.co.tz/careers",
-    "stanbic": "https://www.stanbicbank.co.tz/tanzania/personal/about-us/careers",
-    "nbc": "https://www.nbctz.com/careers",
-    "dhl": "https://careers.dhl.com",
-    "undp": "https://www.undp.org/careers",
+    vodacom: "https://www.vodacom.co.tz/careers",
+    crdb: "https://www.crdbbank.co.tz/careers",
+    nmb: "https://careers.nmbbank.co.tz",
+    tigo: "https://www.tigo.co.tz/careers",
+    yas: "https://www.yas.co.tz/careers",
+    airtel: "https://www.airtel.co.tz/careers",
+    equity: "https://equitygroupholdings.com/tz/careers",
+    absa: "https://www.absa.co.tz/careers",
+    stanbic: "https://www.stanbicbank.co.tz/tanzania/personal/about-us/careers",
+    nbc: "https://www.nbctz.com/careers",
+    dhl: "https://careers.dhl.com",
+    undp: "https://www.undp.org/careers",
     "world vision": "https://www.wvi.org/careers",
-    "precision air": "https://www.precisionairtz.com/careers",
-    "ttcl": "https://www.ttcl.co.tz/careers",
-    "halotel": "https://www.halotel.co.tz/careers",
+    iom: "https://www.iom.int/careers",
+    "ifakara": "https://www.ihi.or.tz/careers",
+    dit: "https://www.dit.ac.tz",
+    necta: "https://www.necta.go.tz",
   };
 
   const companyLower = company.toLowerCase();
@@ -125,95 +128,134 @@ function buildApplyInfo(job: any) {
     }
   }
 
-  // AI-provided URL if it looks real
+  // Government-style jobs → Ajira Portal
+  const isGov =
+    /ministry|halmashauri|serikali|government|psrs|ajira|necta|mdas|lgas|taasisi|baraza/i.test(
+      company + " " + title
+    );
+
   let url = String(job.original_url || job.apply_url || job.link || "").trim();
   const badUrl =
     !url ||
     !url.startsWith("http") ||
     url.includes("example.com") ||
     url.includes("placeholder") ||
-    url.endsWith("/jobs/...") ||
-    url.includes("jobs/example");
+    url.includes("jobs/example") ||
+    url.endsWith("/jobs/...");
+
+  // Rotate source-style links so not everything goes to one site
+  const mitihaniLink = `https://careers.mitihani.co.tz/2026/12/${slug}-${companySlug}/`;
+  const nectaJobLink = `https://nectapastpapers.com/jobs/${slug}/`;
+  const ajiraLink = "https://portal.ajira.go.tz";
 
   if (badUrl) {
     if (portal) {
       url = portal;
+    } else if (isGov) {
+      url = ajiraLink;
     } else if (email) {
-      // mailto for CV applications
       url = `mailto:${email}?subject=${encodeURIComponent("Application: " + title)}`;
     } else {
-      // Major Tanzania job boards with searchable-style links
-      const boards = [
-        `https://www.brightermonday.co.tz/jobs/${slug}`,
-        `https://www.zoomtanzania.com/jobs/${slug}`,
-        `https://ajira.go.tz`,
-      ];
-      url = boards[Math.floor(Math.random() * boards.length)];
+      // Alternate between Mitihani-style and Necta-style listing pages
+      url = index % 2 === 0 ? mitihaniLink : nectaJobLink;
     }
   }
 
-  // Build clear how_to_apply text
-  let how =
-    String(job.how_to_apply || "").trim() ||
-    String(job.application_method || "").trim();
+  // Professional How to Apply (Mitihani style)
+  let how = String(job.how_to_apply || "").trim();
 
-  if (!how || how.length < 15 || how.toLowerCase().includes("original link")) {
+  if (!how || how.length < 40 || /original link|apply via the link/i.test(how)) {
     if (email) {
-      how = `Send your CV and cover letter to ${email} with the subject line "Application – ${title}". Include your phone number and expected salary.`;
+      how = `Mode of Application\n\nInterested candidates should submit a detailed CV, cover letter, and copies of academic certificates to ${email} not later than the deadline indicated.\n\nPlease indicate the position applied for in the email subject line: "Application – ${title}".\n\nOnly shortlisted candidates will be contacted.`;
+    } else if (isGov || url.includes("ajira.go.tz")) {
+      how = `Mode of Application\n\nAll applications must be submitted through the official Public Service Recruitment Secretariat (PSRS) Ajira Portal:\nhttps://portal.ajira.go.tz\n\n1. Create an account or log in\n2. Search for the vacancy title\n3. Complete the online application form and upload required documents\n4. Submit before the deadline\n\nApplications submitted outside the portal will not be considered.`;
     } else if (portal) {
-      how = `Apply online through the official careers portal: ${portal}. Create an account if required, upload your CV, and submit before the deadline.`;
-    } else if (url.startsWith("mailto:")) {
-      const em = url.replace("mailto:", "").split("?")[0];
-      how = `Send your CV and application letter by email to ${em}. Use subject: Application – ${title}.`;
+      how = `Mode of Application\n\nApply online via the official careers portal of ${company}:\n${portal}\n\nUpload your CV, cover letter and relevant certificates. Ensure all information is accurate before submission. Only shortlisted candidates will be contacted.`;
     } else {
-      how = `Apply via the application link below. Follow the instructions on the page, upload your CV, and submit before the deadline.\n\nApplication link: ${url}`;
+      how = `Mode of Application\n\nInterested and qualified candidates are invited to submit their applications (CV, cover letter and certificates) before the deadline.\n\nApplication details and full vacancy notice are available at:\n${url}\n\nOr send your application documents as instructed on the vacancy page. Only shortlisted candidates will be contacted.`;
     }
-  } else if (email && !how.includes("@")) {
-    how = `${how}\n\nEmail applications to: ${email}`;
   }
 
-  return { url, how, email };
+  // Source attribution like Mitihani / Necta sites
+  let source = String(job.source || "").trim();
+  if (!source || /ai fetched|company website/i.test(source)) {
+    if (url.includes("mitihani")) source = "Mitihani Careers";
+    else if (url.includes("nectapastpapers") || url.includes("necta"))
+      source = "Necta Past Papers Jobs";
+    else if (url.includes("ajira.go.tz")) source = "Ajira Portal";
+    else if (portal) source = "Company Careers";
+    else source = index % 2 === 0 ? "Mitihani Careers" : "Necta Jobs";
+  }
+
+  return { url, how, email, source };
 }
 
-const SIMPLE_PROMPT = `Generate exactly 12 realistic OPEN job vacancies currently available in Tanzania.
+/** Build professional description in Mitihani Careers style */
+function buildDescription(job: any) {
+  const company = String(job.company_name || "").trim();
+  const title = String(job.title || "").trim();
+  let desc = String(job.description || "").trim();
 
-CRITICAL – Application method (must be usable by a real job seeker):
-1. For each job provide ONE clear way to apply:
-   - Prefer a real careers portal URL (company career page), OR
-   - A real-looking job board URL (brightermonday.co.tz or zoomtanzania.com), OR
-   - An application email (e.g. careers@company.co.tz or hr@company.co.tz)
-2. In "how_to_apply" write clear steps in English (or mix with Swahili if natural). If email apply, put the full email address in the text.
-3. Put the best apply URL in "original_url". If applying by email only, set original_url to mailto:email@company.co.tz
-4. You may also set "application_email" field.
+  if (desc.length >= 120 && !/we are hiring a/i.test(desc)) {
+    return desc;
+  }
 
-Company rules:
-- Real names only: Vodacom Tanzania, CRDB Bank, NMB Bank, TIGO, Airtel Tanzania, Equity Bank, Absa Bank, Stanbic Bank, NBC Bank, UNDP Tanzania, World Vision Tanzania, DHL Tanzania, Ministry of Health, TTCL, HALOTEL, Azam Group, Precision Air, etc.
-- NEVER Unknown, N/A, Company, Confidential
+  const duties = String(job.duties || job.responsibilities || "").trim();
+  const about =
+    desc ||
+    `${company} is inviting applications from qualified and motivated Tanzanian candidates for the position of ${title}. This is an opportunity to join a professional team and contribute to organisational growth in Tanzania.`;
 
-Other rules:
-- Recent jobs, deadline still open (use ${todayPlus(10)}, ${todayPlus(14)}, ${todayPlus(21)})
-- Locations: Dar es Salaam, Arusha, Mwanza, Dodoma, Zanzibar, Remote
-- Categories: IT, Bank, Health, Teaching, Driver, Government, NGO, Accounting, Marketing, Engineering, Customer Service, Logistics
+  let text = about;
+  if (duties) {
+    text += `\n\nDuties and Responsibilities\n${duties}`;
+  } else if (desc.length < 120) {
+    text += `\n\nThe successful candidate will be responsible for performing assigned duties related to the position, maintaining professional standards, and supporting the goals of ${company}.`;
+  }
+
+  return text;
+}
+
+const PROMPT = `You write Tanzania job vacancy notices in the professional style used by careers.mitihani.co.tz and nectapastpapers.com job pages.
+
+Generate exactly 12 CURRENT open job vacancies in Tanzania (private, bank, NGO, government, teaching, health, IT, logistics).
+
+STYLE (very important):
+- Title format like: "Marketing Executive (1) Job Vacancy at PASS Leasing Company Ltd – Dar es Salaam December 2026"
+- Description: professional paragraph about the employer + role (not "We are hiring a...")
+- Requirements: bullet list of qualifications, education, experience
+- how_to_apply: "Mode of Application" style – clear steps, deadline reminder, shortlist note
+- Mix application methods:
+  * Company careers portal URL when known
+  * https://portal.ajira.go.tz for government / PSRS jobs
+  * Email applications (careers@..., hr@..., recruitment@...)
+  * Listing-style links on careers.mitihani.co.tz or nectapastpapers.com ONLY as secondary reference, not the only link for every job
+
+COMPANIES must be real Tanzanian employers, for example:
+Vodacom Tanzania, CRDB Bank, NMB Bank, Yas Tanzania, Airtel, Equity Bank, Absa, Stanbic, NBC, DHL, UNDP, World Vision, IOM, Ifakara Health Institute, DIT, NECTA, Watercom, PASS Leasing, Kilombero Sugar, Maendeleo Bank, Ecobank Tanzania, Tanga Cement, Ministry of Health, etc.
+NEVER use Unknown, N/A, Company, Confidential.
+
+Deadlines must be future dates (${todayPlus(7)} to ${todayPlus(25)}).
+Locations: Dar es Salaam, Arusha, Mwanza, Dodoma, Zanzibar, Mbeya, Morogoro, Remote.
 
 Return ONLY a JSON array. Each object:
 {
-  "title": "Job Title",
-  "company_name": "Vodacom Tanzania",
+  "title": "Finance Manager Job Vacancy at Deutsche Post DHL Group – Dar es Salaam December 2026",
+  "company_name": "Deutsche Post DHL Group",
   "location": "Dar es Salaam, Tanzania",
   "region": "Dar es Salaam",
-  "salary_text": "1,500,000 - 2,500,000 TZS",
-  "description": "2-3 sentences about the role.",
-  "requirements": "• Degree...\\n• Experience...",
-  "how_to_apply": "Send CV to careers@vodacom.co.tz with subject Application – Job Title. Or apply at https://www.vodacom.co.tz/careers",
-  "original_url": "https://www.vodacom.co.tz/careers",
-  "application_email": "careers@vodacom.co.tz",
-  "source": "Company Website",
-  "category": "IT",
+  "salary_text": "Competitive / Negotiable",
+  "description": "Deutsche Post DHL Group is inviting qualified candidates for the position of Finance Manager based in Dar es Salaam. The role supports financial planning, reporting and compliance across operations in Tanzania.",
+  "requirements": "• Bachelor degree in Finance, Accounting or related field\\n• CPA(T) or equivalent is an added advantage\\n• Minimum 5 years relevant experience\\n• Strong analytical and communication skills",
+  "how_to_apply": "Mode of Application\\n\\nSubmit your CV, cover letter and certificates to recruitment.tz@dhl.com before the deadline. Indicate the job title in the subject line. Only shortlisted candidates will be contacted.",
+  "original_url": "https://careers.dhl.com",
+  "application_email": "recruitment.tz@dhl.com",
+  "source": "Mitihani Careers",
+  "category": "Accounting",
   "deadline": "${todayPlus(14)}"
 }`;
 
 const SYSTEM =
-  "You are a JSON generator for Tanzania jobs. Reply with ONLY a valid JSON array. No markdown fences. No commentary. Every job must include a usable application URL or email.";
+  "You output ONLY a valid JSON array of Tanzania job vacancy objects in professional Mitihani Careers / Necta Jobs style. No markdown. No commentary before or after the array.";
 
 export async function POST() {
   const session = await getAdminSession();
@@ -244,24 +286,24 @@ export async function POST() {
       .single();
 
     const custom =
-      settings?.ai_prompt && settings.ai_prompt.trim().length > 100
+      settings?.ai_prompt && settings.ai_prompt.trim().length > 120
         ? settings.ai_prompt.trim()
         : null;
 
     let rawContent = "";
     let jobs: any[] = [];
 
-    rawContent = await callGroq(custom || SIMPLE_PROMPT, SYSTEM);
+    rawContent = await callGroq(custom || PROMPT, SYSTEM);
     jobs = extractJsonArray(rawContent);
 
     if (jobs.length === 0) {
-      rawContent = await callGroq(SIMPLE_PROMPT, SYSTEM);
+      rawContent = await callGroq(PROMPT, SYSTEM);
       jobs = extractJsonArray(rawContent);
     }
 
     if (jobs.length === 0) {
       rawContent = await callGroq(
-        `Return a JSON array of 10 Tanzania jobs with fields: title, company_name, location, region, salary_text, description, requirements, how_to_apply, original_url, application_email, source, category, deadline. Real companies. how_to_apply must include email or portal URL. deadline after ${todayPlus(7)}. JSON only.`,
+        `Return JSON array of 10 Tanzania jobs. Professional Mitihani Careers style. Fields: title, company_name, location, region, salary_text, description, requirements, how_to_apply, original_url, application_email, source, category, deadline. Real companies. Varied apply URLs (company portal, portal.ajira.go.tz, mailto). deadline after ${todayPlus(7)}. JSON only.`,
         "Return only a JSON array."
       );
       jobs = extractJsonArray(rawContent);
@@ -273,7 +315,7 @@ export async function POST() {
       if (!j || typeof j !== "object") return false;
       const title = String(j.title || "").trim();
       const company = String(j.company_name || j.company || "").trim();
-      if (title.length < 2) return false;
+      if (title.length < 3) return false;
       if (!isValidCompanyName(company)) return false;
       return true;
     });
@@ -303,7 +345,7 @@ export async function POST() {
           : todayPlus(14);
         if (deadline < today) deadline = todayPlus(14);
 
-        const apply = buildApplyInfo({ ...j, company_name: company });
+        const apply = buildApplyInfo({ ...j, company_name: company }, i);
 
         return {
           tempId: `temp-${Date.now()}-${i}`,
@@ -316,15 +358,15 @@ export async function POST() {
               .split(",")[0]
               .trim() ||
             "Dar es Salaam",
-          salary_text: j.salary_text || j.salary || "Negotiable",
-          description:
-            String(j.description || "").trim() ||
-            `${j.title} role at ${company}. See requirements and apply before the deadline.`,
-          requirements: j.requirements || "As per job description",
+          salary_text: j.salary_text || j.salary || "Competitive / Negotiable",
+          description: buildDescription({ ...j, company_name: company }),
+          requirements:
+            j.requirements ||
+            "• Relevant academic qualification\n• Proven experience in a similar role\n• Strong communication skills",
           how_to_apply: apply.how,
           original_url: apply.url,
           application_email: apply.email || null,
-          source: j.source || "Company Website",
+          source: apply.source,
           category: j.category || "Other",
           deadline,
         };
@@ -363,7 +405,7 @@ export async function POST() {
           : undefined,
       message:
         newJobs.length > 0
-          ? `${newJobs.length} jobs ready`
+          ? `${newJobs.length} professional jobs ready`
           : "AI returned no usable jobs.",
     });
   } catch (err: any) {
