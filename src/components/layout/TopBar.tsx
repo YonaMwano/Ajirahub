@@ -4,9 +4,9 @@ import Link from "next/link";
 import { Search, MessageCircle } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 
-export function TopBar() {
+function TopBarInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [query, setQuery] = useState(searchParams.get("q") || "");
@@ -63,5 +63,30 @@ export function TopBar() {
         </div>
       </div>
     </header>
+  );
+}
+
+function TopBarFallback() {
+  return (
+    <header className="sticky top-0 z-50 border-b border-[#E5E5E0] dark:border-[#2A2A2A] bg-white/90 dark:bg-[#0A0A0A]/90 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4">
+        <Logo />
+        <div className="hidden flex-1 max-w-xl md:block">
+          <div className="h-10 rounded-full bg-gray-100 dark:bg-[#141414]" />
+        </div>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="hidden sm:block h-10 w-40 rounded-full bg-gray-100 dark:bg-[#141414]" />
+          <div className="h-10 w-10 rounded-full bg-gray-100 dark:bg-[#141414]" />
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export function TopBar() {
+  return (
+    <Suspense fallback={<TopBarFallback />}>
+      <TopBarInner />
+    </Suspense>
   );
 }
