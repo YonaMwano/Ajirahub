@@ -8,7 +8,6 @@ export default async function LoginPage() {
     .from("admins")
     .select("*", { count: "exact", head: true });
 
-  // If no admin exists yet → go to setup
   if ((count || 0) === 0) {
     redirect("/admin/setup");
   }
@@ -20,7 +19,7 @@ export default async function LoginPage() {
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#00A651] text-2xl font-bold text-white">
             A
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Admin Login</h1>
+          <h1 className="text-2xl font-bold">Admin Login</h1>
           <p className="mt-2 text-sm text-gray-500">AjiraHub Administration</p>
         </div>
         <LoginForm />

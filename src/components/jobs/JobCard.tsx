@@ -7,11 +7,7 @@ import { isJobSaved, toggleSavedJob } from "@/lib/saved-jobs";
 import { useState, useEffect } from "react";
 import type { Job } from "@/types";
 
-interface JobCardProps {
-  job: Job;
-}
-
-export function JobCard({ job }: JobCardProps) {
+export function JobCard({ job }: { job: Job }) {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -21,13 +17,10 @@ export function JobCard({ job }: JobCardProps) {
   const handleSave = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const nowSaved = toggleSavedJob(job.id);
-    setSaved(nowSaved);
+    setSaved(toggleSavedJob(job.id));
   };
 
-  const isNew =
-    new Date(job.posted_at).toDateString() === new Date().toDateString();
-
+  const isNew = new Date(job.posted_at).toDateString() === new Date().toDateString();
   const companyInitial = job.company_name?.charAt(0)?.toUpperCase() || "J";
 
   return (

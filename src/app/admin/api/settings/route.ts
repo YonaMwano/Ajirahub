@@ -15,23 +15,18 @@ export async function POST(req: Request) {
     .from("settings")
     .update({
       site_name: body.site_name,
-      adsterra_code: body.adsterra_code,
-      monetag_code: body.monetag_code,
+      ad_popunder: body.ad_popunder,
+      ad_socialbar: body.ad_socialbar,
+      ad_smartlink: body.ad_smartlink,
+      ad_extra: body.ad_extra,
       ai_prompt: body.ai_prompt,
-      // Store extra ad fields inside adsterra_code as JSON or use dedicated columns later
       updated_at: new Date().toISOString(),
     })
     .eq("id", 1);
-
-  // We also store the specific units in a flexible way
-  // For simplicity we keep them in the existing text fields + a JSON approach
-  // Update the settings with the specific scripts by concatenating or using the fields we have
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  // Store the three main units in adsterra_code as a structured comment for now
-  // Better: we will inject them from env / hardcoded defaults + settings
   return NextResponse.json({ success: true });
 }

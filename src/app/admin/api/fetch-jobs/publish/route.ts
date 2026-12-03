@@ -1,15 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
-
-function slugify(text: string) {
-  return text
-    .toLowerCase()
-    .replace(/[^\w\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .slice(0, 80);
-}
+import { slugify, isValidCompanyName } from "@/lib/utils";
 
 export async function POST(req: Request) {
   const session = await getAdminSession();
@@ -24,31 +16,43 @@ export async function POST(req: Request) {
 
   const supabase = createServiceClient();
   let published = 0;
+  let skipped = 0;
 
   for (const job of jobs) {
+    // Final safety gate – never publish Unknown Company
+    if (!isValidCompanyName(job.company_name)) {
+      skipped++;
+      continue;
+    }
+    if (!job.title || !job.original_url || !job.description) {
+      skipped++;
+      continue;
+    }
+
     const baseSlug = slugify(`${job.title}-${job.company_name}`);
     const slug = `${baseSlug}-${Date.now().toString(36)}`;
 
     const { error } = await supabase.from("jobs").insert({
-      title: job.title,
+      title: job.title.trim(),
       slug,
-      company_name: job.company_name,
-      location: job.location,
-      region: job.region,
-      salary_text: job.salary_text,
+      company_name: job.company_name.trim(),
+      location: job.location || "Tanzania",
+      region: job.region || null,
+      salary_text: job.salary_text || "Negotiable",
       description: job.description,
-      requirements: job.requirements,
-      how_to_apply: job.how_to_apply,
+      requirements: job.requirements || null,
+      how_to_apply: job.how_to_apply || null,
       original_url: job.original_url,
-      source: job.source,
-      category: job.category,
+      source: job.source || "AI Fetched",
+      category: job.category || "Other",
       status: "published",
       deadline: job.deadline || null,
       posted_at: new Date().toISOString(),
     });
 
     if (!error) published++;
+    else skipped++;
   }
 
-  return NextResponse.json({ published });
+  return NextResponse.json({ published, skipped });
 }

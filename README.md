@@ -1,59 +1,57 @@
 # AjiraHub
 
-**Nafasi za Kazi Tanzania** – Modern job aggregation platform for Tanzania (2026).
+**Nafasi za Kazi Tanzania** – Modern job aggregation platform for Tanzania.
 
-AjiraHub aggregates the latest job openings from ZoomTanzania, BrighterMonday, Ajira Portal and other sources using AI (Groq). Job seekers browse freely and apply on the original sites. No user login required.
+AjiraHub aggregates the latest job openings from BrighterMonday, ZoomTanzania, Ajira Portal and other official sources. Job seekers browse and apply on the original sites. No login required for users.
 
 ## Features
 
-- Clean, fast, mobile-first design
-- Real-time job feed with Featured jobs (yellow cards)
-- AI-powered job fetching via Groq (openai/gpt-oss-120b)
-- Admin dashboard with full control (first user = Super Admin)
-- Saved jobs (localStorage – no login)
+- Clean, fast, mobile-first design (2026 style)
+- Real-time job feed with featured jobs
+- AI-powered job fetching via Groq (rejects "Unknown Company")
+- Admin dashboard with full control
+- Adsterra ads support (editable from Settings)
+- No user accounts / no CV collection
 - Dark mode support
 - Fully responsive
 
 ## Tech Stack
 
-- Next.js 15 (App Router) + TypeScript
-- Supabase (PostgreSQL)
-- Tailwind CSS v4
-- Lucide React icons
-- Groq AI
-- Jose + bcryptjs for admin auth
-- Vercel ready
+- **Framework**: Next.js 15 (App Router)
+- **Database**: Supabase (PostgreSQL)
+- **Styling**: Tailwind CSS v4
+- **Icons**: Lucide React
+- **AI**: Groq (openai/gpt-oss-120b)
+- **Deployment**: Vercel ready
 
 ## Getting Started
 
 ### 1. Clone & Install
 
 ```bash
-git clone <your-repo-url>
+git clone <your-repo>
 cd ajirahub
 npm install
 ```
 
 ### 2. Environment Variables
 
-Copy `.env.example` to `.env.local` and fill the values:
+Copy `.env.example` to `.env.local` and fill in your values:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 GROQ_API_KEY=
-JWT_SECRET=generate-a-long-random-string-here
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
+JWT_SECRET=long-random-string-at-least-32-characters
+NEXT_PUBLIC_SITE_URL=https://ajirahub.online
 ```
-
-**Never commit `.env.local`.**
 
 ### 3. Database Setup
 
-1. Create a Supabase project
-2. Go to **SQL Editor**
-3. Paste and run the full schema from `schema.sql` (included in this project)
+1. Create a new Supabase project (or use existing)
+2. Go to SQL Editor and run the entire `schema.sql` file
+3. Get the Service Role Key from Project Settings → API
 
 ### 4. Run Locally
 
@@ -61,14 +59,16 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 npm run dev
 ```
 
-Open http://localhost:3000
+Open [http://localhost:3000](http://localhost:3000)
 
 ### 5. Admin Access
 
-1. Go to http://localhost:3000/admin
-2. If no admin exists → Create Super Admin account
-3. After that only Login is available
-4. Use **Fetch Jobs** to pull new jobs via Groq AI
+Go to `/admin`:
+
+- First visit → Create Super Admin account
+- Later visits → Login only
+
+Normal users never see admin pages.
 
 ## Project Structure
 
@@ -87,15 +87,8 @@ src/
 
 1. Push to GitHub
 2. Import project in Vercel
-3. Add the same environment variables
+3. Add all environment variables
 4. Deploy
-
-## Notes
-
-- Users never login
-- CVs are never collected
-- Featured jobs are controlled from Admin → All Jobs
-- Expired jobs (past deadline) should be marked expired via cron or manual action
 
 ## License
 

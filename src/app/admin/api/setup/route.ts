@@ -15,16 +15,12 @@ export async function POST(req: Request) {
 
     const supabase = createServiceClient();
 
-    // Safety: only allow if zero admins exist
     const { count } = await supabase
       .from("admins")
       .select("*", { count: "exact", head: true });
 
     if ((count || 0) > 0) {
-      return NextResponse.json(
-        { error: "Admin already exists. Use login instead." },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: "Admin already exists" }, { status: 403 });
     }
 
     const password_hash = await hashPassword(password);
@@ -33,7 +29,7 @@ export async function POST(req: Request) {
       .from("admins")
       .insert({
         name,
-        email: email.toLowerCase().trim(),
+        email: email.toLowerCase(),
         password_hash,
         role: "super_admin",
       })

@@ -16,31 +16,26 @@ export function SetupForm() {
     const form = e.currentTarget;
     const formData = new FormData(form);
 
-    try {
-      const res = await fetch("/admin/api/setup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: formData.get("name"),
-          email: formData.get("email"),
-          password: formData.get("password"),
-        }),
-      });
+    const res = await fetch("/admin/api/setup", {
+      method: "POST",
+      body: JSON.stringify({
+        name: formData.get("name"),
+        email: formData.get("email"),
+        password: formData.get("password"),
+      }),
+      headers: { "Content-Type": "application/json" },
+    });
 
-      const data = await res.json();
+    const data = await res.json();
 
-      if (!res.ok) {
-        setError(data.error || "Something went wrong");
-        setLoading(false);
-        return;
-      }
-
-      router.push("/admin/dashboard");
-      router.refresh();
-    } catch {
-      setError("Network error. Please try again.");
+    if (!res.ok) {
+      setError(data.error || "Something went wrong");
       setLoading(false);
+      return;
     }
+
+    router.push("/admin/dashboard");
+    router.refresh();
   }
 
   return (
@@ -52,9 +47,7 @@ export function SetupForm() {
       )}
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">
-          Full Name
-        </label>
+        <label className="block text-sm font-medium mb-1.5">Full Name</label>
         <input
           name="name"
           required
@@ -64,9 +57,7 @@ export function SetupForm() {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">
-          Email
-        </label>
+        <label className="block text-sm font-medium mb-1.5">Email</label>
         <input
           name="email"
           type="email"
@@ -77,9 +68,7 @@ export function SetupForm() {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">
-          Password
-        </label>
+        <label className="block text-sm font-medium mb-1.5">Password</label>
         <input
           name="password"
           type="password"

@@ -18,11 +18,10 @@ export function SettingsForm({ initial }: { initial: any }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         site_name: formData.get("site_name"),
-        adsterra_popunder: formData.get("adsterra_popunder"),
-        adsterra_socialbar: formData.get("adsterra_socialbar"),
-        adsterra_smartlink: formData.get("adsterra_smartlink"),
-        adsterra_code: formData.get("adsterra_code"),
-        monetag_code: formData.get("monetag_code"),
+        ad_popunder: formData.get("ad_popunder"),
+        ad_socialbar: formData.get("ad_socialbar"),
+        ad_smartlink: formData.get("ad_smartlink"),
+        ad_extra: formData.get("ad_extra"),
         ai_prompt: formData.get("ai_prompt"),
       }),
     });
@@ -35,6 +34,17 @@ export function SettingsForm({ initial }: { initial: any }) {
     setSaving(false);
   }
 
+  // Pre-fill with the Adsterra codes the user provided if empty
+  const defaultPopunder =
+    initial?.ad_popunder ||
+    `<script data-cfasync="false" src="https://afders.org/1/3b2ff3fc12f243e1f9bbe5ecbce4a7b2"></script>`;
+  const defaultSocial =
+    initial?.ad_socialbar ||
+    `<script data-cfasync="false" src="https://bicea.org/14/57630f4628228cba79188b7ccc70324a"></script>`;
+  const defaultSmartlink =
+    initial?.ad_smartlink ||
+    `https://arwf.org/4/4dc9d89867fd34b4854ac38af1fdc901`;
+
   return (
     <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
       {message && (
@@ -44,7 +54,6 @@ export function SettingsForm({ initial }: { initial: any }) {
       )}
 
       <div className="rounded-2xl border border-gray-200 bg-white p-6 space-y-4">
-        <h2 className="font-bold text-gray-900">General</h2>
         <div>
           <label className="block text-sm font-medium mb-1.5">Site Name</label>
           <input
@@ -53,96 +62,72 @@ export function SettingsForm({ initial }: { initial: any }) {
             className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651]"
           />
         </div>
-      </div>
-
-      <div className="rounded-2xl border border-gray-200 bg-white p-6 space-y-4">
-        <h2 className="font-bold text-gray-900">Adsterra Ad Units</h2>
-        <p className="text-xs text-gray-500">
-          Paste the full script or link. These will be injected on the public site.
-        </p>
 
         <div>
           <label className="block text-sm font-medium mb-1.5">
-            Popunder Script
+            Adsterra Popunder Code
           </label>
           <textarea
-            name="adsterra_popunder"
-            rows={2}
-            defaultValue={
-              initial?.adsterra_popunder ||
-              `<script data-cfasync="false" src="https://afders.org/1/3b2ff3fc12f243e1f9bbe5ecbce4a7b2"></script>`
-            }
+            name="ad_popunder"
+            rows={3}
+            defaultValue={defaultPopunder}
             className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651] font-mono text-xs"
+            placeholder="Paste Popunder script"
           />
         </div>
 
         <div>
           <label className="block text-sm font-medium mb-1.5">
-            Social Bar Script
+            Adsterra Social Bar Code
           </label>
           <textarea
-            name="adsterra_socialbar"
-            rows={2}
-            defaultValue={
-              initial?.adsterra_socialbar ||
-              `<script data-cfasync="false" src="https://bicea.org/14/57630f4628228cba79188b7ccc70324a"></script>`
-            }
+            name="ad_socialbar"
+            rows={3}
+            defaultValue={defaultSocial}
             className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651] font-mono text-xs"
+            placeholder="Paste Social Bar script"
           />
         </div>
 
         <div>
           <label className="block text-sm font-medium mb-1.5">
-            Smartlink URL
+            Adsterra Smartlink
           </label>
           <input
-            name="adsterra_smartlink"
+            name="ad_smartlink"
+            defaultValue={defaultSmartlink}
+            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651] font-mono text-xs"
+            placeholder="https://..."
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-1.5">
+            Extra Ad Code (future units)
+          </label>
+          <textarea
+            name="ad_extra"
+            rows={3}
+            defaultValue={initial?.ad_extra || ""}
+            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651] font-mono text-xs"
+            placeholder="Paste any additional ad scripts here"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-1.5">
+            AI Search Prompt (Groq)
+          </label>
+          <textarea
+            name="ai_prompt"
+            rows={8}
             defaultValue={
-              initial?.adsterra_smartlink ||
-              "https://arwf.org/4/4dc9d89867fd34b4854ac38af1fdc901"
+              initial?.ai_prompt ||
+              "Find latest real job openings in Tanzania from BrighterMonday, ZoomTanzania, Ajira Portal and major company career pages. Only return jobs with real company names (never Unknown, N/A, or empty). Include working application links."
             }
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651] font-mono text-xs"
+            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651]"
           />
         </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-1.5">
-            Extra Adsterra Code (optional)
-          </label>
-          <textarea
-            name="adsterra_code"
-            rows={3}
-            defaultValue={initial?.adsterra_code || ""}
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651] font-mono text-xs"
-            placeholder="Paste any additional Adsterra scripts here"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-1.5">
-            Monetag Code (optional)
-          </label>
-          <textarea
-            name="monetag_code"
-            rows={3}
-            defaultValue={initial?.monetag_code || ""}
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651] font-mono text-xs"
-            placeholder="Paste Monetag scripts here"
-          />
-        </div>
-      </div>
-
-      <div className="rounded-2xl border border-gray-200 bg-white p-6 space-y-4">
-        <h2 className="font-bold text-gray-900">AI Prompt</h2>
-        <textarea
-          name="ai_prompt"
-          rows={6}
-          defaultValue={
-            initial?.ai_prompt ||
-            "Find latest job openings in Tanzania from ZoomTanzania, BrighterMonday and official sources. Focus on Dar es Salaam, Arusha, Mwanza, Dodoma, Zanzibar and remote roles. Return clean structured data."
-          }
-          className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651]"
-        />
       </div>
 
       <button

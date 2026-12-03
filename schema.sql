@@ -1,10 +1,10 @@
 -- AjiraHub Database Schema
--- Run this entire script in Supabase SQL Editor
+-- Paste this entire script into Supabase SQL Editor
 
 create extension if not exists "uuid-ossp";
 create extension if not exists "pg_trgm";
 
-create table public.admins (
+create table if not exists public.admins (
   id uuid primary key default uuid_generate_v4(),
   name text not null,
   email text unique not null,
@@ -15,7 +15,7 @@ create table public.admins (
   last_login timestamptz
 );
 
-create table public.companies (
+create table if not exists public.companies (
   id uuid primary key default uuid_generate_v4(),
   name text not null,
   slug text unique not null,
@@ -25,7 +25,7 @@ create table public.companies (
   created_at timestamptz default now()
 );
 
-create table public.jobs (
+create table if not exists public.jobs (
   id uuid primary key default uuid_generate_v4(),
   title text not null,
   slug text unique not null,
@@ -52,29 +52,33 @@ create table public.jobs (
   views integer default 0
 );
 
-create index jobs_status_idx on public.jobs(status);
-create index jobs_posted_at_idx on public.jobs(posted_at desc);
-create index jobs_region_idx on public.jobs(region);
-create index jobs_category_idx on public.jobs(category);
-create index jobs_is_featured_idx on public.jobs(is_featured);
-create index jobs_deadline_idx on public.jobs(deadline);
-create index jobs_title_trgm_idx on public.jobs using gin (title gin_trgm_ops);
-create index jobs_company_name_trgm_idx on public.jobs using gin (company_name gin_trgm_ops);
+create index if not exists jobs_status_idx on public.jobs(status);
+create index if not exists jobs_posted_at_idx on public.jobs(posted_at desc);
+create index if not exists jobs_region_idx on public.jobs(region);
+create index if not exists jobs_category_idx on public.jobs(category);
+create index if not exists jobs_is_featured_idx on public.jobs(is_featured);
+create index if not exists jobs_deadline_idx on public.jobs(deadline);
+create index if not exists jobs_title_trgm_idx on public.jobs using gin (title gin_trgm_ops);
+create index if not exists jobs_company_name_trgm_idx on public.jobs using gin (company_name gin_trgm_ops);
 
-create table public.settings (
+create table if not exists public.settings (
   id integer primary key default 1 check (id = 1),
   site_name text default 'AjiraHub',
   logo_url text,
   adsterra_code text,
   monetag_code text,
-  ai_prompt text default 'Find latest job openings in Tanzania from ZoomTanzania, BrighterMonday and official sources. Focus on Dar es Salaam, Arusha, Mwanza, Dodoma, Zanzibar and remote roles. Return clean structured data.',
+  ad_popunder text,
+  ad_socialbar text,
+  ad_smartlink text,
+  ad_extra text,
+  ai_prompt text default 'Find latest real job openings in Tanzania from BrighterMonday, ZoomTanzania, Ajira Portal and major company career pages. Only return jobs with real company names (never Unknown, N/A, or empty). Include working application links.',
   sources_enabled jsonb default '{"zoomtanzania": true, "brightermonday": true, "ajira": true}'::jsonb,
   updated_at timestamptz default now()
 );
 
 insert into public.settings (id) values (1) on conflict do nothing;
 
-create table public.fetch_logs (
+create table if not exists public.fetch_logs (
   id uuid primary key default uuid_generate_v4(),
   started_at timestamptz default now(),
   finished_at timestamptz,
@@ -86,7 +90,7 @@ create table public.fetch_logs (
   error text
 );
 
-create table public.daily_stats (
+create table if not exists public.daily_stats (
   date date primary key,
   visitors integer default 0,
   jobs_posted integer default 0
@@ -98,10 +102,12 @@ alter table public.admins enable row level security;
 alter table public.settings enable row level security;
 alter table public.fetch_logs enable row level security;
 
+drop policy if exists "Public can view published jobs" on public.jobs;
 create policy "Public can view published jobs"
   on public.jobs for select
   using (status = 'published');
 
+drop policy if exists "Public can view companies" on public.companies;
 create policy "Public can view companies"
   on public.companies for select
   using (true);

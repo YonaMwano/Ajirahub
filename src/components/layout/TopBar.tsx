@@ -4,9 +4,9 @@ import Link from "next/link";
 import { Search, MessageCircle } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect } from "react";
 
-function TopBarInner() {
+export function TopBar() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [query, setQuery] = useState(searchParams.get("q") || "");
@@ -63,13 +63,5 @@ function TopBarInner() {
         </div>
       </div>
     </header>
-  );
-}
-
-export function TopBar() {
-  return (
-    <Suspense fallback={<div className="h-16 border-b" />}>
-      <TopBarInner />
-    </Suspense>
   );
 }

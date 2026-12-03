@@ -17,9 +17,9 @@ export default async function SettingsPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Settings</h1>
+        <h1 className="text-2xl font-bold">Settings</h1>
         <p className="text-sm text-gray-500 mt-1">
-          Site configuration, AI prompt and Ad units
+          Site configuration, ads and AI prompt
         </p>
       </div>
       <SettingsForm initial={settings} />

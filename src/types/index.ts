@@ -30,3 +30,12 @@ export interface Job {
     verified: boolean;
   } | null;
 }
+
+export interface Company {
+  id: string;
+  name: string;
+  slug: string;
+  logo_url: string | null;
+  website: string | null;
+  verified: boolean;
+}

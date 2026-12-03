@@ -37,7 +37,7 @@ export default async function DashboardPage() {
     <div>
       <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold">
             {greeting}, {session.name}
           </h1>
           <p className="text-sm text-gray-500 mt-1">
@@ -53,63 +53,16 @@ export default async function DashboardPage() {
         </Link>
       </div>
 
-      {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="rounded-2xl border border-gray-200 bg-white p-5">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Total Jobs Today</p>
-              <p className="mt-1 text-2xl font-bold">{todayJobs || 0}</p>
-            </div>
-            <div className="rounded-xl p-2.5 bg-green-50 text-[#00A651]">
-              <Briefcase className="h-5 w-5" />
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-gray-200 bg-white p-5">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Total Published</p>
-              <p className="mt-1 text-2xl font-bold">{totalJobs || 0}</p>
-            </div>
-            <div className="rounded-xl p-2.5 bg-blue-50 text-blue-600">
-              <TrendingUp className="h-5 w-5" />
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-gray-200 bg-white p-5">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Visitors Today</p>
-              <p className="mt-1 text-2xl font-bold">—</p>
-              <p className="mt-1 text-xs text-gray-400">Coming soon</p>
-            </div>
-            <div className="rounded-xl p-2.5 bg-purple-50 text-purple-600">
-              <Users className="h-5 w-5" />
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-gray-200 bg-white p-5">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Ad Revenue Est.</p>
-              <p className="mt-1 text-2xl font-bold">$0.00</p>
-              <p className="mt-1 text-xs text-gray-400">Connect Adsterra</p>
-            </div>
-            <div className="rounded-xl p-2.5 bg-amber-50 text-amber-600">
-              <DollarSign className="h-5 w-5" />
-            </div>
-          </div>
-        </div>
+        <StatCard title="Total Jobs Today" value={todayJobs || 0} icon={Briefcase} accent="green" />
+        <StatCard title="Total Published" value={totalJobs || 0} icon={TrendingUp} accent="blue" />
+        <StatCard title="Visitors Today" value="—" icon={Users} accent="purple" subtitle="Coming soon" />
+        <StatCard title="Ad Revenue Est." value="$0.00" icon={DollarSign} accent="yellow" subtitle="Adsterra" />
       </div>
 
-      {/* Latest Jobs */}
       <div className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="font-bold text-gray-900">Latest 10 Jobs</h2>
+          <h2 className="font-bold">Latest 10 Jobs</h2>
           <Link href="/admin/jobs" className="text-sm text-[#00A651] hover:underline">
             View all
           </Link>
@@ -126,9 +79,9 @@ export default async function DashboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {(latestJobs || []).map((job: any) => (
+              {(latestJobs || []).map((job) => (
                 <tr key={job.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-3.5 font-medium max-w-xs truncate text-gray-900">
+                  <td className="px-6 py-3.5 font-medium max-w-xs truncate">
                     {job.title}
                     {job.is_featured && (
                       <span className="ml-2 text-xs text-amber-600">★ Featured</span>
@@ -155,6 +108,42 @@ export default async function DashboardPage() {
               )}
             </tbody>
           </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StatCard({
+  title,
+  value,
+  icon: Icon,
+  accent,
+  subtitle,
+}: {
+  title: string;
+  value: string | number;
+  icon: any;
+  accent: string;
+  subtitle?: string;
+}) {
+  const colors: Record<string, string> = {
+    green: "bg-green-50 text-[#00A651]",
+    blue: "bg-blue-50 text-blue-600",
+    purple: "bg-purple-50 text-purple-600",
+    yellow: "bg-amber-50 text-amber-600",
+  };
+
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-white p-5">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-sm text-gray-500">{title}</p>
+          <p className="mt-1 text-2xl font-bold">{value}</p>
+          {subtitle && <p className="mt-1 text-xs text-gray-400">{subtitle}</p>}
+        </div>
+        <div className={`rounded-xl p-2.5 ${colors[accent]}`}>
+          <Icon className="h-5 w-5" />
         </div>
       </div>
     </div>

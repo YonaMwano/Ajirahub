@@ -19,18 +19,21 @@ export function FetchJobsClient({ lastLog }: { lastLog: FetchLog | null }) {
   const [progress, setProgress] = useState<string[]>([]);
   const [newJobs, setNewJobs] = useState<any[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
+  const [stats, setStats] = useState<any>(null);
 
   async function startFetch() {
     setRunning(true);
     setProgress([]);
     setNewJobs([]);
     setSelected([]);
+    setStats(null);
 
     const add = (msg: string) => setProgress((prev) => [...prev, msg]);
 
     try {
       add("Starting AI Job Fetcher...");
       add("Connecting to Groq (openai/gpt-oss-120b)...");
+      add("Searching BrighterMonday, ZoomTanzania, Ajira Portal style jobs...");
 
       const res = await fetch("/admin/api/fetch-jobs", {
         method: "POST",
@@ -45,11 +48,15 @@ export function FetchJobsClient({ lastLog }: { lastLog: FetchLog | null }) {
         return;
       }
 
-      add(`Found ${data.jobs_found} potential jobs`);
+      add(`Raw jobs received: ${data.jobs_found}`);
+      if (data.rejected_bad_company > 0) {
+        add(`Rejected (bad/unknown company): ${data.rejected_bad_company}`);
+      }
       add(`Duplicates skipped: ${data.jobs_duplicates}`);
-      add(`New jobs ready: ${data.jobs_new}`);
+      add(`Clean new jobs ready: ${data.jobs_new}`);
       add("Done!");
 
+      setStats(data);
       setNewJobs(data.preview || []);
       setSelected((data.preview || []).map((j: any) => j.tempId));
     } catch (err: any) {
@@ -72,7 +79,11 @@ export function FetchJobsClient({ lastLog }: { lastLog: FetchLog | null }) {
 
     const data = await res.json();
     if (res.ok) {
-      alert(`${data.published} jobs published successfully!`);
+      alert(
+        `${data.published} jobs published successfully!${
+          data.skipped ? ` (${data.skipped} skipped)` : ""
+        }`
+      );
       setNewJobs([]);
       setSelected([]);
       window.location.reload();
@@ -86,7 +97,7 @@ export function FetchJobsClient({ lastLog }: { lastLog: FetchLog | null }) {
       <div className="rounded-2xl border border-gray-200 bg-white p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">AI Job Fetcher – Groq</h2>
+            <h2 className="text-lg font-bold">AI Job Fetcher – Groq</h2>
             {lastLog ? (
               <p className="text-sm text-gray-500 mt-1">
                 Last fetch: {format(new Date(lastLog.started_at), "d MMM yyyy HH:mm")} •
@@ -138,7 +149,7 @@ export function FetchJobsClient({ lastLog }: { lastLog: FetchLog | null }) {
       {newJobs.length > 0 && (
         <div className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-            <h3 className="font-bold text-gray-900">
+            <h3 className="font-bold">
               New Jobs Ready for Review ({newJobs.length})
             </h3>
             <button
@@ -169,7 +180,7 @@ export function FetchJobsClient({ lastLog }: { lastLog: FetchLog | null }) {
                   className="mt-1 rounded"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium text-gray-900">{job.title}</p>
+                  <p className="font-medium">{job.title}</p>
                   <p className="text-sm text-gray-500">
                     {job.company_name} • {job.location} • {job.source}
                   </p>

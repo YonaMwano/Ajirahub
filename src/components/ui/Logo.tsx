@@ -7,7 +7,7 @@ export function Logo({ className, admin = false }: { className?: string; admin?:
       <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#00A651] text-white font-bold text-lg shadow-sm">
         A
       </div>
-      <span className="text-xl font-bold tracking-tight text-inherit">
+      <span className="text-xl font-bold tracking-tight">
         AjiraHub{admin && <span className="text-sm font-medium text-gray-400 ml-1.5">Admin</span>}
       </span>
     </Link>

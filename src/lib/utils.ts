@@ -23,3 +23,35 @@ export function timeAgo(date: string | Date) {
   if (seconds < 604800) return `${Math.floor(seconds / 86400)} days ago`;
   return past.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
+
+export function slugify(text: string) {
+  return text
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .slice(0, 80);
+}
+
+export function isValidCompanyName(name?: string | null): boolean {
+  if (!name) return false;
+  const n = name.trim().toLowerCase();
+  if (n.length < 2) return false;
+  const bad = [
+    "unknown",
+    "unknown company",
+    "n/a",
+    "na",
+    "none",
+    "not specified",
+    "company",
+    "employer",
+    "tbd",
+    "to be confirmed",
+    "confidential",
+    "private",
+    "-",
+    "—",
+  ];
+  return !bad.includes(n);
+}

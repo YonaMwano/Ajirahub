@@ -15,7 +15,10 @@ export async function verifyPassword(password: string, hash: string) {
 }
 
 export async function createAdminToken(payload: {
-  id: string; email: string; name: string; role: string;
+  id: string;
+  email: string;
+  name: string;
+  role: string;
 }) {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
@@ -27,7 +30,12 @@ export async function createAdminToken(payload: {
 export async function verifyAdminToken(token: string) {
   try {
     const { payload } = await jwtVerify(token, JWT_SECRET);
-    return payload as { id: string; email: string; name: string; role: string };
+    return payload as {
+      id: string;
+      email: string;
+      name: string;
+      role: string;
+    };
   } catch {
     return null;
   }

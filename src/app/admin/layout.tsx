@@ -8,9 +8,7 @@ export default async function AdminLayout({
 }) {
   const session = await getAdminSession();
 
-  // Login and Setup pages should not show the sidebar
-  // We detect them by checking if session exists. 
-  // For login/setup the individual pages handle their own full-screen layout.
+  // Login & Setup pages render without sidebar
   if (!session) {
     return <>{children}</>;
   }

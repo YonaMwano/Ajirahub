@@ -19,11 +19,12 @@ export default async function FetchJobsPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">AI Job Fetcher</h1>
+        <h1 className="text-2xl font-bold">AI Job Fetcher</h1>
         <p className="text-sm text-gray-500 mt-1">
-          Powered by Groq • openai/gpt-oss-120b
+          Powered by Groq • openai/gpt-oss-120b • Real company names only
         </p>
       </div>
+
       <FetchJobsClient lastLog={lastLog} />
     </div>
   );

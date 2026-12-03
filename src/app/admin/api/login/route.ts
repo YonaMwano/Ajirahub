@@ -18,25 +18,18 @@ export async function POST(req: Request) {
     const { data: admin } = await supabase
       .from("admins")
       .select("*")
-      .eq("email", email.toLowerCase().trim())
+      .eq("email", email.toLowerCase())
       .single();
 
     if (!admin) {
-      return NextResponse.json(
-        { error: "Invalid email or password" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
     }
 
     const valid = await verifyPassword(password, admin.password_hash);
     if (!valid) {
-      return NextResponse.json(
-        { error: "Invalid email or password" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
     }
 
-    // Update last login
     await supabase
       .from("admins")
       .update({ last_login: new Date().toISOString() })

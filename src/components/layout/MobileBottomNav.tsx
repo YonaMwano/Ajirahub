@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils";
 
 const items = [
   { href: "/", label: "Home", icon: Home },
-  { href: "/?focus=search", label: "Search", icon: Search },
+  { href: "/?q=", label: "Search", icon: Search },
   { href: "/saved", label: "Saved", icon: Heart },
-  { href: "/?focus=regions", label: "Regions", icon: MapPin },
+  { href: "/?region=Dar+es+Salaam", label: "Regions", icon: MapPin },
 ];
 
 export function MobileBottomNav() {
@@ -23,7 +23,7 @@ export function MobileBottomNav() {
           const Icon = item.icon;
           return (
             <Link
-              key={item.href}
+              key={item.label}
               href={item.href}
               className={cn(
                 "flex flex-col items-center gap-0.5 px-3 py-1 text-xs font-medium transition",

@@ -24,11 +24,7 @@ const menu = [
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
-interface AdminSidebarProps {
-  adminName: string;
-}
-
-export function AdminSidebar({ adminName }: AdminSidebarProps) {
+export function AdminSidebar({ adminName }: { adminName: string }) {
   const pathname = usePathname();
 
   return (
@@ -53,7 +49,7 @@ export function AdminSidebar({ adminName }: AdminSidebarProps) {
                   : "text-gray-400 hover:bg-white/5 hover:text-white"
               )}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-4.5 w-4.5" />
               {item.label}
             </Link>
           );

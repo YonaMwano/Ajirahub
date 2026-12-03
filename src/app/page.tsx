@@ -1,16 +1,34 @@
 import { createClient } from "@/lib/supabase/server";
-import Link from "next/link";
-import { Search, MessageCircle, MapPin, Briefcase, Building2, GraduationCap, Truck, Laptop, Landmark, Leaf } from "lucide-react";
-import { Logo } from "@/components/ui/Logo";
-import { JobCard } from "@/components/jobs/JobCard";
 import { TopBar } from "@/components/layout/TopBar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
+import { JobCard } from "@/components/jobs/JobCard";
+import { AdScripts } from "@/components/ads/AdScripts";
+import {
+  MapPin,
+  Briefcase,
+  Building2,
+  GraduationCap,
+  Truck,
+  Laptop,
+  Landmark,
+  Leaf,
+} from "lucide-react";
+import Link from "next/link";
 import type { Job } from "@/types";
+import { createServiceClient } from "@/lib/supabase/server";
 
 const REGIONS = [
-  "Dar es Salaam", "Arusha", "Mwanza", "Dodoma", "Zanzibar",
-  "Remote", "Morogoro", "Mbeya", "Tanga", "Kilimanjaro",
+  "Dar es Salaam",
+  "Arusha",
+  "Mwanza",
+  "Dodoma",
+  "Zanzibar",
+  "Remote",
+  "Morogoro",
+  "Mbeya",
+  "Tanga",
+  "Kilimanjaro",
 ];
 
 const CATEGORIES = [
@@ -37,6 +55,7 @@ export default async function HomePage({
 }) {
   const params = await searchParams;
   const supabase = await createClient();
+  const service = createServiceClient();
 
   let query = supabase
     .from("jobs")
@@ -65,14 +84,27 @@ export default async function HomePage({
     .select("*", { count: "exact", head: true })
     .eq("status", "published");
 
+  // Load ad codes
+  const { data: settings } = await service
+    .from("settings")
+    .select("ad_popunder, ad_socialbar, ad_extra")
+    .eq("id", 1)
+    .single();
+
   const typedJobs = (jobs || []) as Job[];
 
   return (
     <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#0A0A0A] pb-20 md:pb-0">
       <TopBar />
 
+      {/* Adsterra scripts */}
+      <AdScripts
+        popunder={settings?.ad_popunder}
+        socialbar={settings?.ad_socialbar}
+        extra={settings?.ad_extra}
+      />
+
       <main className="mx-auto max-w-7xl px-4 pt-6">
-        {/* Hero */}
         <section className="mb-6">
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[#0A0A0A] dark:text-white">
             Nafasi za Kazi Tanzania – Leo
@@ -81,19 +113,20 @@ export default async function HomePage({
             {(totalJobs || 0).toLocaleString()} jobs • Updated daily • Dar es Salaam, Mwanza, Arusha...
           </p>
 
-          {/* Region pills */}
           <div className="mt-4 flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
             {REGIONS.map((region) => {
               const active = params.region === region;
-              const newParams = new URLSearchParams();
-              if (params.q) newParams.set("q", params.q);
-              if (params.category) newParams.set("category", params.category);
-              if (!active) newParams.set("region", region);
-
               return (
                 <Link
                   key={region}
-                  href={`/?${newParams.toString()}`}
+                  href={
+                    active
+                      ? `/?${new URLSearchParams({
+                          ...(params.q && { q: params.q }),
+                          ...(params.category && { category: params.category }),
+                        }).toString()}`
+                      : `/?${new URLSearchParams({ ...params, region }).toString()}`
+                  }
                   className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
                     active
                       ? "bg-[#00A651] text-white"
@@ -106,20 +139,21 @@ export default async function HomePage({
             })}
           </div>
 
-          {/* Category pills */}
           <div className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
             {CATEGORIES.map((cat) => {
               const active = (params.category || "") === cat.value;
               const Icon = cat.icon;
-              const newParams = new URLSearchParams();
-              if (params.q) newParams.set("q", params.q);
-              if (params.region) newParams.set("region", params.region);
-              if (!active && cat.value) newParams.set("category", cat.value);
-
               return (
                 <Link
                   key={cat.name}
-                  href={`/?${newParams.toString()}`}
+                  href={
+                    active
+                      ? `/?${new URLSearchParams({
+                          ...(params.q && { q: params.q }),
+                          ...(params.region && { region: params.region }),
+                        }).toString()}`
+                      : `/?${new URLSearchParams({ ...params, category: cat.value }).toString()}`
+                  }
                   className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
                     active
                       ? "bg-[#00A651] text-white"
@@ -134,15 +168,11 @@ export default async function HomePage({
           </div>
         </section>
 
-        {/* Feed + Sidebar */}
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="flex-1 min-w-0">
             {typedJobs.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 py-20 text-center">
-                <p className="text-gray-500">No jobs found yet.</p>
-                <p className="text-sm text-gray-400 mt-1">
-                  New jobs are added daily. Check back soon.
-                </p>
+                <p className="text-gray-500">No jobs found. Try different filters or check back soon.</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -153,7 +183,6 @@ export default async function HomePage({
             )}
           </div>
 
-          {/* Sidebar */}
           <aside className="hidden lg:block w-72 shrink-0">
             <div className="sticky top-24 space-y-6">
               <div className="rounded-2xl border border-[#E5E5E0] dark:border-[#2A2A2A] bg-white dark:bg-[#141414] p-5">
@@ -174,12 +203,11 @@ export default async function HomePage({
                 </div>
               </div>
 
-              {/* Ad placeholder box */}
-              <div
-                id="ajirahub-sidebar-ad"
-                className="rounded-2xl border border-[#E5E5E0] dark:border-[#2A2A2A] bg-white dark:bg-[#141414] p-4 min-h-[250px] flex items-center justify-center"
-              >
-                <p className="text-xs text-gray-400">Advertisement</p>
+              <div className="rounded-2xl border border-[#E5E5E0] dark:border-[#2A2A2A] bg-white dark:bg-[#141414] p-5">
+                <h3 className="font-bold text-sm mb-3">Top Companies Hiring</h3>
+                <p className="text-xs text-gray-500">
+                  Companies appear here after jobs are fetched.
+                </p>
               </div>
             </div>
           </aside>

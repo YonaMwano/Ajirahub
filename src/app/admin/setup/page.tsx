@@ -8,7 +8,6 @@ export default async function SetupPage() {
     .from("admins")
     .select("*", { count: "exact", head: true });
 
-  // If admin already exists, never show setup again
   if ((count || 0) > 0) {
     redirect("/admin/login");
   }
@@ -20,9 +19,9 @@ export default async function SetupPage() {
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#00A651] text-2xl font-bold text-white">
             A
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Create Admin Account</h1>
+          <h1 className="text-2xl font-bold">Create Admin Account</h1>
           <p className="mt-2 text-sm text-gray-500">
-            This is the first and only Super Admin account. After this, only login will be available.
+            This is the first and only Super Admin account.
           </p>
         </div>
         <SetupForm />

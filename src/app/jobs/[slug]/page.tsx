@@ -33,6 +33,7 @@ export default async function JobDetailPage({
     .select("*")
     .eq("status", "published")
     .neq("id", typedJob.id)
+    .or(`category.eq.${typedJob.category},region.eq.${typedJob.region}`)
     .order("posted_at", { ascending: false })
     .limit(4);
 
@@ -42,6 +43,8 @@ export default async function JobDetailPage({
           (1000 * 60 * 60 * 24)
       )
     : null;
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ajirahub.online";
 
   return (
     <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#0A0A0A] pb-20 md:pb-0">
@@ -140,17 +143,23 @@ export default async function JobDetailPage({
           </span>
           <a
             href={`https://wa.me/?text=${encodeURIComponent(
-              typedJob.title +
-                " - " +
-                (process.env.NEXT_PUBLIC_SITE_URL || "https://ajirahub.online") +
-                "/jobs/" +
-                typedJob.slug
+              typedJob.title + " - " + siteUrl + "/jobs/" + typedJob.slug
             )}`}
             target="_blank"
             rel="noopener noreferrer"
             className="rounded-full bg-[#25D366]/10 px-4 py-1.5 text-sm font-medium text-[#25D366] hover:bg-[#25D366]/20"
           >
             WhatsApp
+          </a>
+          <a
+            href={`https://t.me/share/url?url=${encodeURIComponent(
+              siteUrl + "/jobs/" + typedJob.slug
+            )}&text=${encodeURIComponent(typedJob.title)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-full bg-[#0088cc]/10 px-4 py-1.5 text-sm font-medium text-[#0088cc] hover:bg-[#0088cc]/20"
+          >
+            Telegram
           </a>
         </div>
 
