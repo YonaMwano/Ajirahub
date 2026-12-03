@@ -99,16 +99,23 @@ export default async function JobDetailPage({
           )}
         </div>
 
-        <div className="mb-8">
+        <div className="mb-8 space-y-3">
           <a
             href={typedJob.original_url}
-            target="_blank"
+            target={typedJob.original_url?.startsWith("mailto:") ? undefined : "_blank"}
             rel="noopener noreferrer"
             className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#00A651] px-8 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-[#008C44] transition"
           >
-            Apply Now on Original Site
+            {typedJob.original_url?.startsWith("mailto:")
+              ? "Apply by Email (Send CV)"
+              : "Apply Now – Official Portal"}
             <ExternalLink className="h-4 w-4" />
           </a>
+          {typedJob.original_url?.startsWith("mailto:") && (
+            <p className="text-sm text-gray-500">
+              Opens your email app with the employer address ready. Attach your CV and send.
+            </p>
+          )}
         </div>
 
         <article className="prose prose-sm dark:prose-invert max-w-none mb-10">
