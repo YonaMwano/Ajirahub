@@ -4,6 +4,7 @@ import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { JobCard } from "@/components/jobs/JobCard";
 import { AdScripts } from "@/components/ads/AdScripts";
+import { SmartlinkButton } from "@/components/ads/SmartlinkButton";
 import {
   MapPin,
   Briefcase,
@@ -94,7 +95,7 @@ export default async function HomePage({
 
   const { data: settings } = await service
     .from("settings")
-    .select("ad_popunder, ad_socialbar, ad_extra")
+    .select("ad_popunder, ad_socialbar, ad_extra, ad_smartlink")
     .eq("id", 1)
     .single();
 
@@ -119,6 +120,11 @@ export default async function HomePage({
             {(totalJobs || 0).toLocaleString()} open jobs • Updated daily • Dar
             es Salaam, Mwanza, Arusha...
           </p>
+          <div className="mt-3">
+            <SmartlinkButton href={settings?.ad_smartlink}>
+              Featured opportunities
+            </SmartlinkButton>
+          </div>
 
           <div className="mt-4 flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
             {REGIONS.map((region) => {

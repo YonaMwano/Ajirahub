@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 
+const field =
+  "w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-[#00A651] focus:ring-2 focus:ring-[#00A651]/20";
+const label = "block text-sm font-semibold text-gray-900 mb-1.5";
+const help = "text-xs text-gray-500 mt-1";
+
 export function SettingsForm({ initial }: { initial: any }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -34,7 +39,6 @@ export function SettingsForm({ initial }: { initial: any }) {
     setSaving(false);
   }
 
-  // Pre-fill with the Adsterra codes the user provided if empty
   const defaultPopunder =
     initial?.ad_popunder ||
     `<script data-cfasync="false" src="https://afders.org/1/3b2ff3fc12f243e1f9bbe5ecbce4a7b2"></script>`;
@@ -46,94 +50,112 @@ export function SettingsForm({ initial }: { initial: any }) {
     `https://arwf.org/4/4dc9d89867fd34b4854ac38af1fdc901`;
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
+    <form onSubmit={handleSubmit} className="max-w-2xl space-y-6 text-gray-900">
       {message && (
-        <div className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">
+        <div
+          className={`rounded-lg px-4 py-3 text-sm font-medium ${
+            message.includes("success")
+              ? "bg-green-50 text-green-800 border border-green-200"
+              : "bg-red-50 text-red-800 border border-red-200"
+          }`}
+        >
           {message}
         </div>
       )}
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-6 space-y-4">
+      <section className="rounded-2xl border border-gray-200 bg-white p-6 space-y-5 shadow-sm">
+        <h2 className="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">
+          General
+        </h2>
         <div>
-          <label className="block text-sm font-medium mb-1.5">Site Name</label>
+          <label className={label}>Site Name</label>
           <input
             name="site_name"
             defaultValue={initial?.site_name || "AjiraHub"}
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651]"
+            className={field}
           />
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-gray-200 bg-white p-6 space-y-5 shadow-sm">
+        <h2 className="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">
+          Adsterra Ads
+        </h2>
+        <p className={help}>
+          Paste full script tags from Adsterra. They load on the public site only
+          (not admin). Smartlink can be used on “Sponsored” buttons.
+        </p>
 
         <div>
-          <label className="block text-sm font-medium mb-1.5">
-            Adsterra Popunder Code
-          </label>
+          <label className={label}>Popunder unit code</label>
           <textarea
             name="ad_popunder"
             rows={3}
             defaultValue={defaultPopunder}
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651] font-mono text-xs"
-            placeholder="Paste Popunder script"
+            className={`${field} font-mono text-xs text-gray-800`}
+            placeholder='<script data-cfasync="false" src="https://..."></script>'
           />
+          <p className={help}>Zone: Popunder_1</p>
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1.5">
-            Adsterra Social Bar Code
-          </label>
+          <label className={label}>Social Bar unit code</label>
           <textarea
             name="ad_socialbar"
             rows={3}
             defaultValue={defaultSocial}
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651] font-mono text-xs"
-            placeholder="Paste Social Bar script"
+            className={`${field} font-mono text-xs text-gray-800`}
+            placeholder='<script data-cfasync="false" src="https://..."></script>'
           />
+          <p className={help}>Zone: SocialBar_1</p>
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1.5">
-            Adsterra Smartlink
-          </label>
+          <label className={label}>Smartlink URL</label>
           <input
             name="ad_smartlink"
             defaultValue={defaultSmartlink}
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651] font-mono text-xs"
-            placeholder="https://..."
+            className={`${field} font-mono text-xs text-gray-800`}
+            placeholder="https://arwf.org/..."
           />
+          <p className={help}>Zone: Smartlink_1 — used for sponsored CTA links</p>
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1.5">
-            Extra Ad Code (future units)
-          </label>
+          <label className={label}>Extra ad units (optional)</label>
           <textarea
             name="ad_extra"
             rows={3}
             defaultValue={initial?.ad_extra || ""}
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651] font-mono text-xs"
-            placeholder="Paste any additional ad scripts here"
+            className={`${field} font-mono text-xs text-gray-800`}
+            placeholder="Paste additional Adsterra / Monetag scripts"
           />
         </div>
+      </section>
 
+      <section className="rounded-2xl border border-gray-200 bg-white p-6 space-y-5 shadow-sm">
+        <h2 className="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">
+          AI prompt
+        </h2>
         <div>
-          <label className="block text-sm font-medium mb-1.5">
-            AI Search Prompt (Groq)
-          </label>
+          <label className={label}>Custom Groq prompt (optional)</label>
           <textarea
             name="ai_prompt"
             rows={8}
-            defaultValue={
-              initial?.ai_prompt ||
-              "Find latest real job openings in Tanzania from BrighterMonday, ZoomTanzania, Ajira Portal and major company career pages. Only return jobs with real company names (never Unknown, N/A, or empty). Include working application links."
-            }
-            className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-[#00A651]"
+            defaultValue={initial?.ai_prompt || ""}
+            className={`${field} text-gray-900`}
+            placeholder="Leave empty to use the built-in Mitihani-style prompt. Only override if you need special instructions."
           />
+          <p className={help}>
+            Used only by the “AI generate” fetch method. Scrape / RSS / Manual ignore this.
+          </p>
         </div>
-      </div>
+      </section>
 
       <button
         type="submit"
         disabled={saving}
-        className="rounded-xl bg-[#00A651] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#008C44] disabled:opacity-60"
+        className="rounded-xl bg-[#00A651] px-6 py-3 text-sm font-semibold text-white hover:bg-[#008C44] disabled:opacity-60 shadow-sm"
       >
         {saving ? "Saving..." : "Save Settings"}
       </button>

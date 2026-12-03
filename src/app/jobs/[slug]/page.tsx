@@ -1,14 +1,15 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import { TopBar } from "@/components/layout/TopBar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { JobCard } from "@/components/jobs/JobCard";
 import { MapPin, Clock, Building2, ExternalLink, Share2 } from "lucide-react";
-import { formatSalary, timeAgo } from "@/lib/utils";
+import { formatSalary, timeAgo, stripAiMarkdown } from "@/lib/utils";
 import type { Job } from "@/types";
 import Link from "next/link";
 import { LinkifiedText } from "@/components/jobs/LinkifiedText";
+import { AdScripts } from "@/components/ads/AdScripts";
 
 export default async function JobDetailPage({
   params,
@@ -28,6 +29,13 @@ export default async function JobDetailPage({
   if (!job) notFound();
 
   const typedJob = job as Job;
+
+  const service = createServiceClient();
+  const { data: adSettings } = await service
+    .from("settings")
+    .select("ad_popunder, ad_socialbar, ad_extra, ad_smartlink")
+    .eq("id", 1)
+    .single();
 
   const { data: similar } = await supabase
     .from("jobs")
@@ -50,6 +58,11 @@ export default async function JobDetailPage({
   return (
     <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#0A0A0A] pb-20 md:pb-0">
       <TopBar />
+      <AdScripts
+        popunder={adSettings?.ad_popunder}
+        socialbar={adSettings?.ad_socialbar}
+        extra={adSettings?.ad_extra}
+      />
 
       <main className="mx-auto max-w-3xl px-4 pt-8">
         <div className="mb-8">
@@ -100,36 +113,17 @@ export default async function JobDetailPage({
           )}
         </div>
 
-        <div className="mb-8 space-y-3">
-          <a
-            href={typedJob.original_url}
-            target={typedJob.original_url?.startsWith("mailto:") ? undefined : "_blank"}
-            rel="noopener noreferrer"
-            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#00A651] px-8 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-[#008C44] transition"
-          >
-            {typedJob.original_url?.startsWith("mailto:")
-              ? "Apply by Email (Send CV)"
-              : "Apply Now – Official Portal"}
-            <ExternalLink className="h-4 w-4" />
-          </a>
-          {typedJob.original_url?.startsWith("mailto:") && (
-            <p className="text-sm text-gray-500">
-              Opens your email app with the employer address ready. Attach your CV and send.
-            </p>
-          )}
-        </div>
-
         <article className="prose prose-sm dark:prose-invert max-w-none mb-10">
           <h2 className="text-lg font-bold mb-3">About the Job</h2>
           <div className="whitespace-pre-wrap text-gray-700 dark:text-gray-300 leading-relaxed">
-            {typedJob.description}
+            {stripAiMarkdown(typedJob.description)}
           </div>
 
           {typedJob.requirements && (
             <>
               <h2 className="text-lg font-bold mt-8 mb-3">Requirements</h2>
               <div className="whitespace-pre-wrap text-gray-700 dark:text-gray-300 leading-relaxed">
-                {typedJob.requirements}
+                {stripAiMarkdown(typedJob.requirements || "")}
               </div>
             </>
           )}
@@ -137,17 +131,17 @@ export default async function JobDetailPage({
           {typedJob.how_to_apply && (
             <>
               <h2 className="text-lg font-bold mt-8 mb-3">How to Apply</h2>
-              <LinkifiedText text={typedJob.how_to_apply} />
-              <div className="mt-4">
+              <LinkifiedText text={stripAiMarkdown(typedJob.how_to_apply || "")} />
+              <div className="mt-5">
                 <a
                   href={typedJob.original_url}
                   target={typedJob.original_url?.startsWith("mailto:") ? undefined : "_blank"}
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-[#00A651] px-5 py-2.5 text-sm font-semibold text-[#00A651] hover:bg-green-50 transition"
+                  className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#00A651] px-8 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-[#008C44] transition"
                 >
                   {typedJob.original_url?.startsWith("mailto:")
                     ? "Send CV by Email"
-                    : "Continue to Application"}
+                    : "Apply for this Job"}
                   <ExternalLink className="h-4 w-4" />
                 </a>
               </div>

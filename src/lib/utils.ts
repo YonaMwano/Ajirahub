@@ -55,3 +55,19 @@ export function isValidCompanyName(name?: string | null): boolean {
   ];
   return !bad.includes(n);
 }
+
+
+/** Remove AI markdown fences and decorative markers from job text */
+export function stripAiMarkdown(input: string): string {
+  if (!input) return "";
+  return input
+    .replace(/```[\w]*\n?/g, "")
+    .replace(/```/g, "")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/(?<![\w])\*([^*]+)\*(?![\w])/g, "$1")
+    .replace(/^[-*]{3,}$/gm, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
