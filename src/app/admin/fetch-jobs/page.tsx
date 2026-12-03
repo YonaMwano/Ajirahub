@@ -1,16 +1,30 @@
+import { createServiceClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { FetchJobsClient } from "./FetchJobsClient";
 
 export default async function FetchJobsPage() {
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");
 
+  const supabase = createServiceClient();
+
+  const { data: lastLog } = await supabase
+    .from("fetch_logs")
+    .select("*")
+    .order("started_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900">AI Job Fetcher</h1>
-      <p className="mt-2 text-gray-500">
-        Powered by Groq. Full fetch UI coming next.
-      </p>
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-gray-900">AI Job Fetcher</h1>
+        <p className="text-sm text-gray-500 mt-1">
+          Powered by Groq • openai/gpt-oss-120b
+        </p>
+      </div>
+      <FetchJobsClient lastLog={lastLog} />
     </div>
   );
 }

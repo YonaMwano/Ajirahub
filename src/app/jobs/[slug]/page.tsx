@@ -1,0 +1,173 @@
+import { createClient } from "@/lib/supabase/server";
+import { notFound } from "next/navigation";
+import { TopBar } from "@/components/layout/TopBar";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
+import { Footer } from "@/components/layout/Footer";
+import { JobCard } from "@/components/jobs/JobCard";
+import { MapPin, Clock, Building2, ExternalLink, Share2 } from "lucide-react";
+import { formatSalary, timeAgo } from "@/lib/utils";
+import type { Job } from "@/types";
+import Link from "next/link";
+
+export default async function JobDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const supabase = await createClient();
+
+  const { data: job } = await supabase
+    .from("jobs")
+    .select("*")
+    .eq("slug", slug)
+    .eq("status", "published")
+    .single();
+
+  if (!job) notFound();
+
+  const typedJob = job as Job;
+
+  const { data: similar } = await supabase
+    .from("jobs")
+    .select("*")
+    .eq("status", "published")
+    .neq("id", typedJob.id)
+    .order("posted_at", { ascending: false })
+    .limit(4);
+
+  const deadlineLeft = typedJob.deadline
+    ? Math.ceil(
+        (new Date(typedJob.deadline).getTime() - Date.now()) /
+          (1000 * 60 * 60 * 24)
+      )
+    : null;
+
+  return (
+    <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#0A0A0A] pb-20 md:pb-0">
+      <TopBar />
+
+      <main className="mx-auto max-w-3xl px-4 pt-8">
+        <div className="mb-8">
+          <div className="flex items-center gap-2 text-sm text-gray-500 mb-3">
+            <Link href="/" className="hover:text-[#00A651]">
+              Jobs
+            </Link>
+            <span>/</span>
+            <span className="truncate">{typedJob.title}</span>
+          </div>
+
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight leading-tight">
+            {typedJob.title}
+          </h1>
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-600 dark:text-gray-300">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <Building2 className="h-4 w-4" />
+              {typedJob.company_name}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="h-4 w-4" />
+              {typedJob.location}
+            </span>
+            <span>
+              {formatSalary(
+                typedJob.salary_min,
+                typedJob.salary_max,
+                typedJob.salary_text
+              )}
+            </span>
+            <span className="text-gray-400">{timeAgo(typedJob.posted_at)}</span>
+          </div>
+
+          {deadlineLeft !== null && (
+            <div className="mt-3">
+              {deadlineLeft > 0 ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-950/40 px-3 py-1 text-sm font-medium text-amber-700 dark:text-amber-400">
+                  <Clock className="h-4 w-4" />
+                  {deadlineLeft} day{deadlineLeft !== 1 ? "s" : ""} left
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 dark:bg-red-950/40 px-3 py-1 text-sm font-medium text-red-600">
+                  Deadline passed
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="mb-8">
+          <a
+            href={typedJob.original_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#00A651] px-8 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-[#008C44] transition"
+          >
+            Apply Now on Original Site
+            <ExternalLink className="h-4 w-4" />
+          </a>
+        </div>
+
+        <article className="prose prose-sm dark:prose-invert max-w-none mb-10">
+          <h2 className="text-lg font-bold mb-3">About the Job</h2>
+          <div className="whitespace-pre-wrap text-gray-700 dark:text-gray-300 leading-relaxed">
+            {typedJob.description}
+          </div>
+
+          {typedJob.requirements && (
+            <>
+              <h2 className="text-lg font-bold mt-8 mb-3">Requirements</h2>
+              <div className="whitespace-pre-wrap text-gray-700 dark:text-gray-300 leading-relaxed">
+                {typedJob.requirements}
+              </div>
+            </>
+          )}
+
+          {typedJob.how_to_apply && (
+            <>
+              <h2 className="text-lg font-bold mt-8 mb-3">How to Apply</h2>
+              <div className="whitespace-pre-wrap text-gray-700 dark:text-gray-300 leading-relaxed">
+                {typedJob.how_to_apply}
+              </div>
+            </>
+          )}
+        </article>
+
+        <div className="mb-12 flex flex-wrap gap-3">
+          <span className="text-sm font-medium text-gray-500 flex items-center gap-1.5">
+            <Share2 className="h-4 w-4" />
+            Share:
+          </span>
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(
+              typedJob.title +
+                " - " +
+                (process.env.NEXT_PUBLIC_SITE_URL || "https://ajirahub.online") +
+                "/jobs/" +
+                typedJob.slug
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-full bg-[#25D366]/10 px-4 py-1.5 text-sm font-medium text-[#25D366] hover:bg-[#25D366]/20"
+          >
+            WhatsApp
+          </a>
+        </div>
+
+        {similar && similar.length > 0 && (
+          <section>
+            <h2 className="text-lg font-bold mb-4">Similar Jobs</h2>
+            <div className="space-y-4">
+              {(similar as Job[]).map((j) => (
+                <JobCard key={j.id} job={j} />
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+
+      <Footer />
+      <MobileBottomNav />
+    </div>
+  );
+}

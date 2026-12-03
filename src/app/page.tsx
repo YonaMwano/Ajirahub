@@ -1,59 +1,193 @@
+import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import { Search, MessageCircle } from "lucide-react";
+import { Search, MessageCircle, MapPin, Briefcase, Building2, GraduationCap, Truck, Laptop, Landmark, Leaf } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import { JobCard } from "@/components/jobs/JobCard";
+import { TopBar } from "@/components/layout/TopBar";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
+import { Footer } from "@/components/layout/Footer";
+import type { Job } from "@/types";
 
-export default function HomePage() {
+const REGIONS = [
+  "Dar es Salaam", "Arusha", "Mwanza", "Dodoma", "Zanzibar",
+  "Remote", "Morogoro", "Mbeya", "Tanga", "Kilimanjaro",
+];
+
+const CATEGORIES = [
+  { name: "All", icon: Briefcase, value: "" },
+  { name: "Bank", icon: Building2, value: "Bank" },
+  { name: "Health", icon: Briefcase, value: "Health" },
+  { name: "Teaching", icon: GraduationCap, value: "Teaching" },
+  { name: "Driver", icon: Truck, value: "Driver" },
+  { name: "IT", icon: Laptop, value: "IT" },
+  { name: "Government", icon: Landmark, value: "Government" },
+  { name: "NGO", icon: Leaf, value: "NGO" },
+];
+
+interface SearchParams {
+  q?: string;
+  region?: string;
+  category?: string;
+}
+
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const params = await searchParams;
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("jobs")
+    .select("*")
+    .eq("status", "published")
+    .order("is_featured", { ascending: false })
+    .order("posted_at", { ascending: false })
+    .limit(40);
+
+  if (params.q) {
+    query = query.or(
+      `title.ilike.%${params.q}%,company_name.ilike.%${params.q}%,location.ilike.%${params.q}%`
+    );
+  }
+  if (params.region) {
+    query = query.ilike("region", `%${params.region}%`);
+  }
+  if (params.category) {
+    query = query.eq("category", params.category);
+  }
+
+  const { data: jobs } = await query;
+
+  const { count: totalJobs } = await supabase
+    .from("jobs")
+    .select("*", { count: "exact", head: true })
+    .eq("status", "published");
+
+  const typedJobs = (jobs || []) as Job[];
+
   return (
-    <div className="min-h-screen bg-[#FAFAF8]">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-50 border-b border-[#E5E5E0] bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
-          <Logo />
+    <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#0A0A0A] pb-20 md:pb-0">
+      <TopBar />
 
-          <div className="hidden flex-1 max-w-xl md:block">
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search job, company, location..."
-                className="w-full rounded-full border border-[#E5E5E0] bg-[#FAFAF8] py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[#00A651] focus:ring-2 focus:ring-[#00A651]/20"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/post-job"
-              className="hidden sm:inline-flex items-center gap-2 rounded-full bg-[#00A651] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#008C44] transition"
-            >
-              Post a Job – 20,000 TZS
-            </Link>
-            <a
-              href="https://wa.me/255700000000"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366]/20 transition"
-              aria-label="WhatsApp"
-            >
-              <MessageCircle className="h-5 w-5" />
-            </a>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl px-4 py-12">
-        <div className="text-center">
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-gray-900">
+      <main className="mx-auto max-w-7xl px-4 pt-6">
+        {/* Hero */}
+        <section className="mb-6">
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[#0A0A0A] dark:text-white">
             Nafasi za Kazi Tanzania – Leo
           </h1>
-          <p className="mt-3 text-gray-500">
-            Jobs will appear here after you fetch them from the Admin panel.
+          <p className="mt-1.5 text-sm text-gray-500">
+            {(totalJobs || 0).toLocaleString()} jobs • Updated daily • Dar es Salaam, Mwanza, Arusha...
           </p>
-          <p className="mt-6 text-sm text-gray-400">
-            Admin access: go to <code className="bg-gray-100 px-1.5 py-0.5 rounded">/admin</code>
-          </p>
+
+          {/* Region pills */}
+          <div className="mt-4 flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+            {REGIONS.map((region) => {
+              const active = params.region === region;
+              const newParams = new URLSearchParams();
+              if (params.q) newParams.set("q", params.q);
+              if (params.category) newParams.set("category", params.category);
+              if (!active) newParams.set("region", region);
+
+              return (
+                <Link
+                  key={region}
+                  href={`/?${newParams.toString()}`}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+                    active
+                      ? "bg-[#00A651] text-white"
+                      : "bg-white dark:bg-[#141414] border border-[#E5E5E0] dark:border-[#2A2A2A] text-gray-700 dark:text-gray-300 hover:border-[#00A651]"
+                  }`}
+                >
+                  {region}
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Category pills */}
+          <div className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+            {CATEGORIES.map((cat) => {
+              const active = (params.category || "") === cat.value;
+              const Icon = cat.icon;
+              const newParams = new URLSearchParams();
+              if (params.q) newParams.set("q", params.q);
+              if (params.region) newParams.set("region", params.region);
+              if (!active && cat.value) newParams.set("category", cat.value);
+
+              return (
+                <Link
+                  key={cat.name}
+                  href={`/?${newParams.toString()}`}
+                  className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+                    active
+                      ? "bg-[#00A651] text-white"
+                      : "bg-white dark:bg-[#141414] border border-[#E5E5E0] dark:border-[#2A2A2A] text-gray-700 dark:text-gray-300 hover:border-[#00A651]"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {cat.name}
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Feed + Sidebar */}
+        <div className="flex flex-col lg:flex-row gap-8">
+          <div className="flex-1 min-w-0">
+            {typedJobs.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 py-20 text-center">
+                <p className="text-gray-500">No jobs found yet.</p>
+                <p className="text-sm text-gray-400 mt-1">
+                  New jobs are added daily. Check back soon.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {typedJobs.map((job) => (
+                  <JobCard key={job.id} job={job} />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Sidebar */}
+          <aside className="hidden lg:block w-72 shrink-0">
+            <div className="sticky top-24 space-y-6">
+              <div className="rounded-2xl border border-[#E5E5E0] dark:border-[#2A2A2A] bg-white dark:bg-[#141414] p-5">
+                <h3 className="font-bold text-sm mb-3 flex items-center gap-2">
+                  <MapPin className="h-4 w-4 text-[#00A651]" />
+                  Jobs by Region
+                </h3>
+                <div className="space-y-1.5">
+                  {REGIONS.slice(0, 6).map((r) => (
+                    <Link
+                      key={r}
+                      href={`/?region=${encodeURIComponent(r)}`}
+                      className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-300 hover:text-[#00A651] py-1"
+                    >
+                      <span>{r}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              {/* Ad placeholder box */}
+              <div
+                id="ajirahub-sidebar-ad"
+                className="rounded-2xl border border-[#E5E5E0] dark:border-[#2A2A2A] bg-white dark:bg-[#141414] p-4 min-h-[250px] flex items-center justify-center"
+              >
+                <p className="text-xs text-gray-400">Advertisement</p>
+              </div>
+            </div>
+          </aside>
         </div>
       </main>
+
+      <Footer />
+      <MobileBottomNav />
     </div>
   );
 }
