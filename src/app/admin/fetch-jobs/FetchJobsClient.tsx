@@ -20,19 +20,20 @@ export function FetchJobsClient({ lastLog }: { lastLog: FetchLog | null }) {
   const [newJobs, setNewJobs] = useState<any[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [publishing, setPublishing] = useState(false);
+  const [debug, setDebug] = useState<any>(null);
 
   async function startFetch() {
     setRunning(true);
     setProgress([]);
     setNewJobs([]);
     setSelected([]);
+    setDebug(null);
 
     const add = (msg: string) => setProgress((prev) => [...prev, msg]);
 
     try {
       add("Starting AI Job Fetcher...");
-      add("Connecting to Groq (openai/gpt-oss-120b)...");
-      add("Searching recent open jobs (last 7 days, deadline not passed)...");
+      add("Calling Groq openai/gpt-oss-120b (with auto-retry)...");
 
       const res = await fetch("/admin/api/fetch-jobs", {
         method: "POST",
@@ -47,22 +48,27 @@ export function FetchJobsClient({ lastLog }: { lastLog: FetchLog | null }) {
         return;
       }
 
-      add(`Raw jobs from AI: ${data.jobs_found ?? 0}`);
+      add(`AI raw jobs: ${data.jobs_found ?? 0}`);
       if (data.rejected_bad_company > 0) {
-        add(`Rejected (bad/unknown company or expired): ${data.rejected_bad_company}`);
+        add(`Filtered invalid companies: ${data.rejected_bad_company}`);
       }
       add(`Duplicates skipped: ${data.jobs_duplicates ?? 0}`);
-      add(`Clean new jobs ready: ${data.jobs_new ?? 0}`);
+      add(`Ready to publish: ${data.jobs_new ?? 0}`);
 
-      if ((data.preview || []).length === 0) {
-        add("No new jobs to show. Click Fetch Now again.");
-      } else {
-        add("Done! Review and publish below.");
+      if (data.debug) {
+        setDebug(data.debug);
+        add("Debug info available below (AI response snippet).");
       }
 
       const preview = data.preview || [];
       setNewJobs(preview);
       setSelected(preview.map((j: any) => j.tempId));
+
+      if (preview.length > 0) {
+        add("Done! Select jobs and publish.");
+      } else {
+        add("Still empty after retries. Check GROQ_API_KEY and try again.");
+      }
     } catch (err: any) {
       add(`Error: ${err.message}`);
     }
@@ -86,13 +92,12 @@ export function FetchJobsClient({ lastLog }: { lastLog: FetchLog | null }) {
       const data = await res.json();
       if (res.ok) {
         alert(
-          `${data.published} jobs published successfully!${
+          `${data.published} jobs published!${
             data.skipped ? ` (${data.skipped} skipped)` : ""
-          }\n\nThey will appear on the homepage now.`
+          }`
         );
         setNewJobs([]);
         setSelected([]);
-        // Soft refresh admin
         window.location.href = "/admin/dashboard";
       } else {
         alert(data.error || "Failed to publish");
@@ -112,16 +117,14 @@ export function FetchJobsClient({ lastLog }: { lastLog: FetchLog | null }) {
             <h2 className="text-lg font-bold">AI Job Fetcher – Groq</h2>
             {lastLog ? (
               <p className="text-sm text-gray-500 mt-1">
-                Last fetch:{" "}
-                {format(new Date(lastLog.started_at), "d MMM yyyy HH:mm")} •
-                Found: {lastLog.jobs_found} • New: {lastLog.jobs_new} •
-                Duplicates: {lastLog.jobs_duplicates}
+                Last: {format(new Date(lastLog.started_at), "d MMM yyyy HH:mm")} •
+                Found {lastLog.jobs_found} • New {lastLog.jobs_new}
               </p>
             ) : (
               <p className="text-sm text-gray-500 mt-1">No previous fetch</p>
             )}
             <p className="text-xs text-gray-400 mt-1">
-              Targets recent jobs (last few days) with deadline still open. Rejects Unknown Company.
+              Auto-retries up to 3 times. Recent open jobs only. Blocks Unknown Company.
             </p>
           </div>
 
@@ -148,9 +151,9 @@ export function FetchJobsClient({ lastLog }: { lastLog: FetchLog | null }) {
           <div className="mt-6 rounded-xl bg-gray-50 p-4 space-y-2">
             {progress.map((msg, i) => (
               <div key={i} className="flex items-center gap-2 text-sm">
-                {msg.startsWith("Error") ? (
+                {msg.startsWith("Error") || msg.includes("empty") ? (
                   <AlertCircle className="h-4 w-4 text-red-500 shrink-0" />
-                ) : msg.includes("Done") || msg.includes("ready") ? (
+                ) : msg.includes("Done") || msg.includes("Ready") ? (
                   <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
                 ) : (
                   <Loader2
@@ -166,13 +169,27 @@ export function FetchJobsClient({ lastLog }: { lastLog: FetchLog | null }) {
             ))}
           </div>
         )}
+
+        {debug && (
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+            <p className="font-semibold mb-1">Debug (AI raw response)</p>
+            <p>Parsed jobs: {debug.parsed_count} · Response length: {debug.raw_length}</p>
+            <pre className="mt-2 whitespace-pre-wrap break-all max-h-40 overflow-auto">
+              {debug.snippet || "(empty)"}
+            </pre>
+            <p className="mt-2">
+              If snippet is empty: check Vercel env <code>GROQ_API_KEY</code>.
+              If snippet has text but not JSON: the model added extra text — try Fetch again.
+            </p>
+          </div>
+        )}
       </div>
 
       {newJobs.length > 0 && (
         <div className="rounded-2xl border border-gray-200 bg-white overflow-hidden">
           <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <h3 className="font-bold">
-              New Jobs Ready for Review ({newJobs.length})
+              New Jobs Ready ({newJobs.length})
             </h3>
             <button
               onClick={publishSelected}
@@ -211,28 +228,13 @@ export function FetchJobsClient({ lastLog }: { lastLog: FetchLog | null }) {
                   <p className="text-sm text-gray-600 mt-0.5">
                     {job.salary_text}
                     {job.deadline && (
-                      <span className="text-gray-400">
-                        {" "}
-                        • Deadline: {job.deadline}
-                      </span>
+                      <span className="text-gray-400"> • Deadline: {job.deadline}</span>
                     )}
                   </p>
                 </div>
               </label>
             ))}
           </div>
-        </div>
-      )}
-
-      {!running && progress.length > 0 && newJobs.length === 0 && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-800">
-          No jobs appeared in the list. Possible reasons:
-          <ul className="list-disc ml-5 mt-2 space-y-1">
-            <li>All returned jobs were marked as duplicates</li>
-            <li>Company names were filtered as invalid</li>
-            <li>Groq returned empty or invalid JSON</li>
-          </ul>
-          <p className="mt-2">Click <strong>Fetch Now</strong> again. Usually the second try returns results.</p>
         </div>
       )}
     </div>
