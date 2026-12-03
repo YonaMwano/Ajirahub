@@ -93,11 +93,20 @@ Do NOT dump raw URLs alone. Write: "Apply via the official careers portal" or "S
 
 ALWAYS extract application contacts when present in the source:
 - application_email: any careers@, hr@, recruitment@, or other apply email
-- application_address: physical postal / office address for submitting hard-copy applications (e.g. "P.O. Box 123, Dar es Salaam" or street address)
+- application_address: FULL multi-line postal / office block when the vacancy lists where to send hard copies. Prefer this formal style when available:
+
+The Managing Director
+Bank of India (T) Ltd
+Maktaba Square Building
+Azikiwe Street
+P.O. Box 7581
+Dar es Salaam, Tanzania
+
+Keep line breaks in application_address (use \n between lines). Do not compress into one line.
 - original_url: online application portal or vacancy page URL
 
-If an address or email is found, include it clearly in how_to_apply steps as well as in the dedicated fields.
-Never invent fake emails or addresses — only use what appears in the source or is clearly the employer's standard contact.
+Also put the same address under Mode of Application when relevant.
+Never invent fake emails or addresses — only use what appears in the source (or a clearly matching employer HQ address only if the source implies hard-copy delivery there).
 Never invent fake company names. Prefer real Tanzania employers.
 Deadlines must be in the future.
 `;

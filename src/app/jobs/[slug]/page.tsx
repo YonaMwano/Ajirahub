@@ -133,23 +133,29 @@ export default async function JobDetailPage({
               <h2 className="text-lg font-bold mt-8 mb-3 text-gray-900 dark:text-white">How to Apply</h2>
               <LinkifiedText text={stripAiMarkdown(typedJob.how_to_apply || "")} />
               {(typedJob.application_email || typedJob.application_address) && (
-                <div className="mt-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 p-4 space-y-2 text-sm text-gray-800 dark:text-gray-200">
+                <div className="mt-5 space-y-4">
+                  {typedJob.application_address && (
+                    <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 p-4">
+                      <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-2">
+                        Application Address:
+                      </h3>
+                      <p className="whitespace-pre-line text-sm leading-relaxed text-gray-800 dark:text-gray-200">
+                        {typedJob.application_address}
+                      </p>
+                    </div>
+                  )}
                   {typedJob.application_email && (
-                    <p>
-                      <span className="font-semibold text-gray-900 dark:text-white">Application email: </span>
+                    <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 p-4">
+                      <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-2">
+                        Application Email:
+                      </h3>
                       <a
                         href={`mailto:${typedJob.application_email}?subject=${encodeURIComponent("Application: " + typedJob.title)}`}
-                        className="font-medium text-[#00A651] underline underline-offset-2"
+                        className="text-sm font-medium text-[#00A651] underline underline-offset-2 break-all"
                       >
                         {typedJob.application_email}
                       </a>
-                    </p>
-                  )}
-                  {typedJob.application_address && (
-                    <p>
-                      <span className="font-semibold text-gray-900 dark:text-white">Application address: </span>
-                      {typedJob.application_address}
-                    </p>
+                    </div>
                   )}
                 </div>
               )}

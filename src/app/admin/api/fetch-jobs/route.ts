@@ -36,7 +36,7 @@ function normalizeJobs(jobs: any[]) {
         ) || [])[0] ||
         null;
 
-      // Physical / postal application address if present
+      // Physical / postal application address (keep multi-line blocks)
       let address =
         j.application_address ||
         j.apply_address ||
@@ -44,15 +44,24 @@ function normalizeJobs(jobs: any[]) {
         j.address ||
         null;
       if (!address) {
-        const box = blob.match(
-          /P\.?\s*O\.?\s*Box\s*[\d\w\/\-]+[^\n,]*(?:,\s*[A-Za-z][A-Za-z\s]+)?/i
+        // Formal block: title line + company + P.O. Box
+        const block = blob.match(
+          /((?:The\s+)?(?:Managing\s+Director|Human\s+Resources?\s+Manager|Chief\s+Executive|Director|HR\s+Manager|Recruitment)[^\n]*\n[\s\S]{10,220}?P\.?\s*O\.?\s*Box[^\n]+(?:\n[^\n]{3,60}){0,3})/i
         );
-        const street = blob.match(
-          /(?:submit|deliver|send|hand)\s+(?:applications?|CV|documents?)\s+(?:to|at)\s*:?\s*([^\n]{15,120})/i
+        const boxOnly = blob.match(
+          /P\.?\s*O\.?\s*Box\s*[\d\w\/\-]+[^\n]*(?:\n[^\n]{3,80}){0,2}/i
         );
-        address = (box && box[0]) || (street && street[1]?.trim()) || null;
+        address = (block && block[1]) || (boxOnly && boxOnly[0]) || null;
       }
-      if (address) address = String(address).replace(/\s+/g, " ").trim().slice(0, 200);
+      if (address) {
+        address = String(address)
+          .replace(/\r/g, "")
+          .split("\n")
+          .map((l: string) => l.trim())
+          .filter(Boolean)
+          .join("\n")
+          .slice(0, 500);
+      }
 
       if (!url.startsWith("http") && !url.startsWith("mailto:")) {
         if (email) {
