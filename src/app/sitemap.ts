@@ -1,50 +1,79 @@
 import type { MetadataRoute } from "next";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createClient } from "@supabase/supabase-js";
 
-export const dynamic = "force-dynamic";
 export const revalidate = 3600;
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "https://ajirahub.online";
-  const today = new Date().toISOString().slice(0, 10);
+function siteUrl() {
+  const raw =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+    "https://ajirahub.online";
+  const withProtocol = raw.startsWith("http") ? raw : `https://${raw}`;
+  return withProtocol.replace(/\/$/, "");
+}
 
-  const entries: MetadataRoute.Sitemap = [
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const site = siteUrl();
+  const now = new Date();
+
+  const staticEntries: MetadataRoute.Sitemap = [
     {
       url: site,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: "hourly",
       priority: 1,
     },
     {
       url: `${site}/saved`,
-      lastModified: new Date(),
+      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.3,
     },
   ];
 
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !supabaseKey) {
+    return staticEntries;
+  }
+
   try {
-    const supabase = createServiceClient();
-    const { data: jobs } = await supabase
+    const supabase = createClient(supabaseUrl, supabaseKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const today = new Date().toISOString().slice(0, 10);
+
+    const { data: jobs, error } = await supabase
       .from("jobs")
-      .select("slug, updated_at, posted_at, deadline")
+      .select("slug, updated_at, posted_at, deadline, status")
       .eq("status", "published")
       .or(`deadline.is.null,deadline.gte.${today}`)
       .order("posted_at", { ascending: false })
-      .limit(2000);
+      .limit(5000);
 
-    for (const job of jobs || []) {
-      if (!job.slug) continue;
-      entries.push({
-        url: `${site}/jobs/${job.slug}`,
-        lastModified: new Date(job.updated_at || job.posted_at || Date.now()),
-        changeFrequency: "daily",
-        priority: 0.8,
-      });
+    if (error) {
+      console.error("sitemap query error:", error.message);
+      return staticEntries;
     }
-  } catch (e) {
-    console.error("sitemap jobs error", e);
-  }
 
-  return entries;
+    const jobEntries: MetadataRoute.Sitemap = (jobs || [])
+      .filter((job) => job?.slug)
+      .map((job) => ({
+        url: `${site}/jobs/${job.slug}`,
+        lastModified: new Date(
+          job.updated_at || job.posted_at || now.toISOString()
+        ),
+        changeFrequency: "daily" as const,
+        priority: 0.8,
+      }));
+
+    return [...staticEntries, ...jobEntries];
+  } catch (e) {
+    console.error("sitemap error:", e);
+    return staticEntries;
+  }
 }
