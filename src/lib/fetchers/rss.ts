@@ -97,7 +97,7 @@ ${LONG_STYLE_RULES}
 - original_url MUST equal the Link given for each item.
 - Long descriptions 180–350 words.
 - source: Mitihani Careers or Necta Jobs based on domain.
-- deadline default ${todayPlus(14)} if unknown.
+- deadline: only if stated in feed/text; otherwise null. NEVER invent dates.
 
 Return JSON array with:
 title, company_name, location, region, salary_text, description, requirements, how_to_apply, original_url, application_email, application_address, source, category, deadline

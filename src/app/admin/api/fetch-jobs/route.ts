@@ -6,7 +6,6 @@ import { runScrapeMethod } from "@/lib/fetchers/scrape";
 import { runRssMethod } from "@/lib/fetchers/rss";
 import { runManualMethod } from "@/lib/fetchers/manual";
 import { runAiGenerateMethod } from "@/lib/fetchers/ai-generate";
-import { todayPlus } from "@/lib/fetchers/polish";
 
 function normalizeJobs(jobs: any[]) {
   const today = new Date().toISOString().slice(0, 10);
@@ -22,8 +21,14 @@ function normalizeJobs(jobs: any[]) {
     })
     .map((j, i) => {
       const company = String(j.company_name || j.company || "").trim();
-      let deadline = j.deadline ? String(j.deadline).slice(0, 10) : todayPlus(14);
-      if (deadline < today) deadline = todayPlus(14);
+      // Only keep a real future deadline from the source — never invent "14 days"
+      let deadline: string | null = null;
+      if (j.deadline) {
+        const d = String(j.deadline).slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d >= today) {
+          deadline = d;
+        }
+      }
 
       let url = String(j.original_url || "").trim();
       const blob = `${j.how_to_apply || ""} ${j.description || ""} ${j.requirements || ""}`;

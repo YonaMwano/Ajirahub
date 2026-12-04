@@ -5,7 +5,7 @@ import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { JobCard } from "@/components/jobs/JobCard";
 import { MapPin, Clock, Building2, ExternalLink, Share2 } from "lucide-react";
-import { formatSalary, timeAgo, stripAiMarkdown } from "@/lib/utils";
+import { timeAgo, stripAiMarkdown } from "@/lib/utils";
 import type { Job } from "@/types";
 import Link from "next/link";
 import { LinkifiedText } from "@/components/jobs/LinkifiedText";
@@ -86,13 +86,6 @@ export default async function JobDetailPage({
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="h-4 w-4" />
               {typedJob.location}
-            </span>
-            <span>
-              {formatSalary(
-                typedJob.salary_min,
-                typedJob.salary_max,
-                typedJob.salary_text
-              )}
             </span>
             <span className="text-gray-400">{timeAgo(typedJob.posted_at)}</span>
           </div>

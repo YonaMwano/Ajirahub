@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { MapPin, Clock, Heart, ArrowRight, BadgeCheck, Star } from "lucide-react";
-import { formatSalary, timeAgo, cn } from "@/lib/utils";
+import { timeAgo, cn } from "@/lib/utils";
 import { isJobSaved, toggleSavedJob } from "@/lib/saved-jobs";
 import { useState, useEffect } from "react";
 import type { Job } from "@/types";
@@ -98,9 +98,7 @@ export function JobCard({ job }: { job: Job }) {
                 {job.category}
               </span>
             )}
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F4F4F0] dark:bg-[#1A1A1A] px-2.5 py-1 text-xs font-medium text-gray-700 dark:text-gray-300">
-              {formatSalary(job.salary_min, job.salary_max, job.salary_text)}
-            </span>
+
             {job.deadline && (
               <span className="inline-flex items-center gap-1 rounded-full bg-[#F4F4F0] dark:bg-[#1A1A1A] px-2.5 py-1 text-xs font-medium text-gray-700 dark:text-gray-300">
                 <Clock className="h-3.5 w-3.5" />

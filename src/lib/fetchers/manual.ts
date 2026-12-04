@@ -46,7 +46,7 @@ ${LONG_STYLE_RULES}
 - description: 180–350 words, Mitihani Careers style
 - If a source URL is given, set original_url to it exactly: ${pageUrl || "(none)"}
 - Extract application email if present
-- deadline future (${todayPlus(10)}–${todayPlus(21)} if unknown)
+- deadline: only if stated in the pasted text; otherwise null. NEVER invent dates
 - how_to_apply: Mode of Application with steps; do not only paste a bare URL
 
 Raw content:

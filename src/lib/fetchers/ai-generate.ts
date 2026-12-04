@@ -14,7 +14,7 @@ Mix apply methods across jobs:
 - some with application_email + mailto style instructions
 
 Real employers only (Vodacom, CRDB, NMB, Yas, Airtel, DHL, UNDP, World Vision, IOM, banks, NGOs, DIT, etc.).
-Deadlines between ${todayPlus(8)} and ${todayPlus(22)}.
+deadline: use a realistic near-term date only when typical for that source type; prefer null if unsure. Prefer real closing dates.
 Titles like Mitihani: "Role (N) Job Vacancy at Company – City Month Year"
 
 Return JSON array with fields:

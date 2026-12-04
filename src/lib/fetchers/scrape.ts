@@ -177,7 +177,7 @@ CRITICAL:
 - If text is thin, expand professionally but keep the same company and role.
 - application_email only if an email appears in the text.
 - application_address: full multi-line block if P.O. Box or office address appears (keep line breaks with \\n).
-- deadline: use date from text if present and future, else ${todayPlus(14)}.
+- deadline: ONLY if a clear closing date appears in the text (YYYY-MM-DD). If unknown, set deadline to null. NEVER invent a date.
 - source: "Mitihani Careers" if URL has mitihani, else "Necta Jobs".
 - description, requirements, how_to_apply must be STRINGS (not arrays).
 
