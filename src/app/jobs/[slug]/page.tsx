@@ -1,15 +1,14 @@
-import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import { TopBar } from "@/components/layout/TopBar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { JobCard } from "@/components/jobs/JobCard";
 import { MapPin, Clock, Building2, ExternalLink, Share2 } from "lucide-react";
-import { timeAgo, stripAiMarkdown } from "@/lib/utils";
+import { timeAgo, arrangeJobText } from "@/lib/utils";
 import type { Job } from "@/types";
 import Link from "next/link";
 import { LinkifiedText } from "@/components/jobs/LinkifiedText";
-import { AdScripts } from "@/components/ads/AdScripts";
 
 export default async function JobDetailPage({
   params,
@@ -29,13 +28,6 @@ export default async function JobDetailPage({
   if (!job) notFound();
 
   const typedJob = job as Job;
-
-  const service = createServiceClient();
-  const { data: adSettings } = await service
-    .from("settings")
-    .select("ad_popunder, ad_socialbar, ad_extra, ad_smartlink")
-    .eq("id", 1)
-    .single();
 
   const { data: similar } = await supabase
     .from("jobs")
@@ -58,11 +50,6 @@ export default async function JobDetailPage({
   return (
     <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#0A0A0A] pb-20 md:pb-0">
       <TopBar />
-      <AdScripts
-        popunder={adSettings?.ad_popunder}
-        socialbar={adSettings?.ad_socialbar}
-        extra={adSettings?.ad_extra}
-      />
 
       <main className="mx-auto max-w-3xl px-4 pt-8">
         <div className="mb-8">
@@ -109,14 +96,14 @@ export default async function JobDetailPage({
         <article className="max-w-none mb-10 text-gray-800 dark:text-gray-200">
           <h2 className="text-lg font-bold mb-3 text-gray-900 dark:text-white">About the Job</h2>
           <div className="whitespace-pre-wrap text-gray-800 dark:text-gray-200 leading-relaxed">
-            {stripAiMarkdown(typedJob.description)}
+            {arrangeJobText(typedJob.description)}
           </div>
 
           {typedJob.requirements && (
             <>
               <h2 className="text-lg font-bold mt-8 mb-3 text-gray-900 dark:text-white">Requirements</h2>
               <div className="whitespace-pre-wrap text-gray-800 dark:text-gray-200 leading-relaxed">
-                {stripAiMarkdown(typedJob.requirements || "")}
+                {arrangeJobText(typedJob.requirements || "")}
               </div>
             </>
           )}
@@ -124,7 +111,7 @@ export default async function JobDetailPage({
           {typedJob.how_to_apply && (
             <>
               <h2 className="text-lg font-bold mt-8 mb-3 text-gray-900 dark:text-white">How to Apply</h2>
-              <LinkifiedText text={stripAiMarkdown(typedJob.how_to_apply || "")} />
+              <LinkifiedText text={arrangeJobText(typedJob.how_to_apply || "")} />
               {(typedJob.application_email || typedJob.application_address) && (
                 <div className="mt-5 space-y-4">
                   {typedJob.application_address && (

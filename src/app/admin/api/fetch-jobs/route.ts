@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
-import { isValidCompanyName, stripAiMarkdown, normalizeCategory, asText } from "@/lib/utils";
+import { isValidCompanyName, stripAiMarkdown, arrangeJobText, normalizeCategory, asText } from "@/lib/utils";
 import { runScrapeMethod } from "@/lib/fetchers/scrape";
 import { runRssMethod } from "@/lib/fetchers/rss";
 import { runManualMethod } from "@/lib/fetchers/manual";
@@ -128,12 +128,12 @@ function normalizeJobs(jobs: any[]) {
           String(j.location || "Dar es Salaam").split(",")[0].trim() ||
           "Dar es Salaam",
         salary_text: j.salary_text || j.salary || "Competitive / Negotiable",
-        description: stripAiMarkdown(longDescription),
-        requirements: stripAiMarkdown(
+        description: arrangeJobText(longDescription),
+        requirements: arrangeJobText(
           j.requirements ||
             "• Relevant academic qualification from a recognised institution\n• Proven experience in a related role\n• Strong communication and interpersonal skills\n• Ability to work independently and in a team\n• Computer literacy\n• High integrity and professionalism"
         ),
-        how_to_apply: stripAiMarkdown(how),
+        how_to_apply: arrangeJobText(how),
         original_url: url,
         application_email: email,
         application_address: address,

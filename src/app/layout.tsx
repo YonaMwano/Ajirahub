@@ -22,6 +22,9 @@ export const metadata: Metadata = {
     "Dar es Salaam jobs",
     "Tanzania jobs",
   ],
+  other: {
+    monetag: "a24c67a7d454c7beb26d49b14db7f869",
+  },
 };
 
 export default function RootLayout({
@@ -31,6 +34,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <meta name="monetag" content="a24c67a7d454c7beb26d49b14db7f869" />
+      </head>
       <body className={`${plusJakarta.variable} font-sans antialiased`}>
         {children}
       </body>

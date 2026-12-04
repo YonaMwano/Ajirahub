@@ -78,35 +78,46 @@ export function extractJsonArray(text: string): any[] {
 }
 
 export const LONG_STYLE_RULES = `
-Write LONG professional vacancy notices in the style of careers.mitihani.co.tz:
+Format EVERY job as clean plain text (NO markdown: no **, no #, no ```).
 
-DESCRIPTION must be 180–350 words covering:
-1) About the employer (2–4 sentences)
-2) Role purpose and context (2–3 sentences)
-3) Key duties / responsibilities (6–10 bullet points as plain text lines starting with •)
-4) What success looks like (1–2 sentences)
+DESCRIPTION structure (use blank lines between sections):
+About the employer
+Two to four sentences about the organisation in Tanzania.
 
-REQUIREMENTS must list 6–10 bullets (education, experience, skills, soft skills, other).
+Role overview
+Two to three sentences on purpose of the role.
 
-HOW_TO_APPLY must use "Mode of Application" heading style with clear steps.
-Do NOT dump raw URLs alone. Write: "Apply via the official careers portal" or "Send your CV by email to ..." and put the actual URL only in original_url field.
+Key responsibilities
+• duty one
+• duty two
+• duty three
+• duty four
+• duty five
+• duty six
+(6–10 bullets, each on its own line starting with •)
 
-ALWAYS extract application contacts when present in the source:
-- application_email: any careers@, hr@, recruitment@, or other apply email
-- application_address: FULL multi-line postal / office block when the vacancy lists where to send hard copies. Prefer this formal style when available:
+REQUIREMENTS structure:
+• requirement one
+• requirement two
+• requirement three
+• requirement four
+• requirement five
+• requirement six
+(6–10 bullets only — no intro paragraph unless needed)
 
-The Managing Director
-Bank of India (T) Ltd
-Maktaba Square Building
-Azikiwe Street
-P.O. Box 7581
-Dar es Salaam, Tanzania
+HOW_TO_APPLY structure:
+Mode of Application
+1. Step one
+2. Step two
+3. Step three
+4. Submit before the deadline. Only shortlisted candidates will be contacted.
 
-Keep line breaks in application_address (use \n between lines). Do not compress into one line.
-- original_url: online application portal or vacancy page URL
-
-Also put the same address under Mode of Application when relevant.
-Never invent fake emails or addresses — only use what appears in the source (or a clearly matching employer HQ address only if the source implies hard-copy delivery there).
-Never invent fake company names. Prefer real Tanzania employers.
-Deadlines must be in the future.
+CONTENT RULES:
+- description 180–350 words total.
+- All fields must be STRINGS (never JSON arrays).
+- Put portal URL only in original_url.
+- application_email only if found in source.
+- application_address: full multi-line block with \n if P.O. Box / office address exists.
+- deadline: YYYY-MM-DD only if clearly stated; otherwise null (never invent).
+- Never invent company names, emails, or addresses.
 `;

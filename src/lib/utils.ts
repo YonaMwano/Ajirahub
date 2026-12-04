@@ -127,3 +127,25 @@ export function normalizeCategory(raw?: string | null, title = "", description =
   }
   return "Other";
 }
+
+
+/** Clean and arrange job body text for readable sections and bullets */
+export function arrangeJobText(input: unknown): string {
+  let t = stripAiMarkdown(input);
+  if (!t) return "";
+  // Normalize bullet markers
+  t = t
+    .replace(/^\s*[-–—]\s+/gm, "• ")
+    .replace(/^\s*\*\s+/gm, "• ")
+    .replace(/^\s*\d+[\)\.]\s+/gm, (m) => m.trim() + " ");
+  // Ensure blank line before section-like headings
+  t = t.replace(
+    /\n(?=(About the employer|Role overview|Key responsibilities|Mode of Application|Duties|Responsibilities)\b)/gi,
+    "\n\n"
+  );
+  // Ensure each bullet on its own line
+  t = t.replace(/\s*•\s*/g, "\n• ").replace(/^\n+/, "");
+  // Collapse excess blank lines
+  t = t.replace(/\n{3,}/g, "\n\n").trim();
+  return t;
+}

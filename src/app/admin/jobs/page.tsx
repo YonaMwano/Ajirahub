@@ -18,7 +18,7 @@ export default async function AllJobsPage({
   let query = supabase
     .from("jobs")
     .select(
-      "id, title, company_name, location, source, status, is_featured, posted_at, created_at, original_url, slug, deadline"
+      "id, title, company_name, location, source, status, is_featured, posted_at, created_at, original_url, slug, deadline, application_address, application_email"
     )
     .order("created_at", { ascending: false })
     .limit(200);

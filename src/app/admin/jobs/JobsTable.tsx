@@ -11,6 +11,8 @@ import {
   Check,
   X,
   Link2,
+  MapPin,
+  Calendar,
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -27,12 +29,12 @@ interface Job {
   original_url?: string;
   slug?: string;
   deadline?: string | null;
+  application_address?: string | null;
+  application_email?: string | null;
 }
 
 function siteBase() {
-  if (typeof window !== "undefined") {
-    return window.location.origin;
-  }
+  if (typeof window !== "undefined") return window.location.origin;
   return "https://ajirahub.online";
 }
 
@@ -42,8 +44,13 @@ export function JobsTable({ initialJobs }: { initialJobs: Job[] }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editUrl, setEditUrl] = useState("");
-  const [savingLink, setSavingLink] = useState(false);
+  const [form, setForm] = useState({
+    original_url: "",
+    application_address: "",
+    application_email: "",
+    deadline: "",
+  });
+  const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState<"published" | "all" | "draft" | "expired">(
     "published"
   );
@@ -51,9 +58,7 @@ export function JobsTable({ initialJobs }: { initialJobs: Job[] }) {
 
   const filtered = useMemo(() => {
     let list = [...jobs];
-    if (filter !== "all") {
-      list = list.filter((j) => j.status === filter);
-    }
+    if (filter !== "all") list = list.filter((j) => j.status === filter);
     if (q.trim()) {
       const s = q.toLowerCase();
       list = list.filter(
@@ -62,7 +67,6 @@ export function JobsTable({ initialJobs }: { initialJobs: Job[] }) {
           j.company_name.toLowerCase().includes(s)
       );
     }
-    // newest first
     list.sort((a, b) => {
       const da = new Date(a.created_at || a.posted_at).getTime();
       const db = new Date(b.created_at || b.posted_at).getTime();
@@ -85,13 +89,11 @@ export function JobsTable({ initialJobs }: { initialJobs: Job[] }) {
   async function handleBulk(action: "delete" | "feature" | "unfeature") {
     if (selected.length === 0) return;
     setLoading(true);
-
     const res = await fetch("/admin/api/jobs/bulk", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ids: selected, action }),
     });
-
     if (res.ok) {
       if (action === "delete") {
         setJobs((prev) => prev.filter((j) => !selected.includes(j.id)));
@@ -110,42 +112,63 @@ export function JobsTable({ initialJobs }: { initialJobs: Job[] }) {
     setLoading(false);
   }
 
-  function startEditLink(job: Job) {
+  function startEdit(job: Job) {
     setEditingId(job.id);
-    setEditUrl(job.original_url || "");
+    setForm({
+      original_url: job.original_url || "",
+      application_address: job.application_address || "",
+      application_email: job.application_email || "",
+      deadline: job.deadline ? String(job.deadline).slice(0, 10) : "",
+    });
   }
 
-  async function saveLink(id: string) {
-    setSavingLink(true);
+  async function saveEdit(id: string) {
+    setSaving(true);
     const res = await fetch("/admin/api/jobs/update-link", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, original_url: editUrl }),
+      body: JSON.stringify({
+        id,
+        original_url: form.original_url,
+        application_address: form.application_address,
+        application_email: form.application_email,
+        deadline: form.deadline || null,
+      }),
     });
     if (res.ok) {
       setJobs((prev) =>
         prev.map((j) =>
-          j.id === id ? { ...j, original_url: editUrl.trim() } : j
+          j.id === id
+            ? {
+                ...j,
+                original_url: form.original_url.trim(),
+                application_address: form.application_address.trim() || null,
+                application_email: form.application_email.trim() || null,
+                deadline: form.deadline || null,
+              }
+            : j
         )
       );
       setEditingId(null);
     } else {
       const data = await res.json().catch(() => ({}));
-      alert(data.error || "Failed to save link");
+      alert(data.error || "Failed to save");
     }
-    setSavingLink(false);
+    setSaving(false);
   }
 
   function shareWhatsApp(job: Job) {
     const pageUrl = `${siteBase()}/jobs/${job.slug || job.id}`;
     const text = `*${job.title}*\n${job.company_name} — ${job.location}\n\nApply / details:\n${pageUrl}`;
-    const wa = `https://wa.me/?text=${encodeURIComponent(text)}`;
-    window.open(wa, "_blank", "noopener,noreferrer");
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(text)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   }
 
   return (
     <div className="space-y-4 text-gray-900">
-      {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
         <input
           value={q}
@@ -185,16 +208,14 @@ export function JobsTable({ initialJobs }: { initialJobs: Job[] }) {
             disabled={selected.length === 0 || loading}
             className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-50"
           >
-            <Star className="h-3.5 w-3.5" />
-            Feature
+            <Star className="h-3.5 w-3.5" /> Feature
           </button>
           <button
             onClick={() => handleBulk("delete")}
             disabled={selected.length === 0 || loading}
             className="inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-50"
           >
-            <Trash2 className="h-3.5 w-3.5" />
-            Delete
+            <Trash2 className="h-3.5 w-3.5" /> Delete
           </button>
           <span className="text-xs text-gray-500 ml-auto">
             {selected.length} selected · {filtered.length} shown · newest first
@@ -202,7 +223,7 @@ export function JobsTable({ initialJobs }: { initialJobs: Job[] }) {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[900px]">
+          <table className="w-full text-sm min-w-[980px]">
             <thead className="bg-gray-50 text-left text-gray-600">
               <tr>
                 <th className="px-4 py-3 w-10">
@@ -216,8 +237,8 @@ export function JobsTable({ initialJobs }: { initialJobs: Job[] }) {
                   />
                 </th>
                 <th className="px-4 py-3 font-semibold">Job</th>
-                <th className="px-4 py-3 font-semibold min-w-[220px]">
-                  Apply link (editable)
+                <th className="px-4 py-3 font-semibold min-w-[280px]">
+                  Link · Address · Deadline
                 </th>
                 <th className="px-4 py-3 font-semibold">Status</th>
                 <th className="px-4 py-3 font-semibold">Posted</th>
@@ -245,32 +266,89 @@ export function JobsTable({ initialJobs }: { initialJobs: Job[] }) {
                     <p className="text-xs text-gray-500 mt-0.5">
                       {job.company_name} · {job.location}
                     </p>
-                    <p className="text-[11px] text-gray-400 mt-0.5">
-                      {job.source}
-                    </p>
+                    <p className="text-[11px] text-gray-400 mt-0.5">{job.source}</p>
                   </td>
                   <td className="px-4 py-3">
                     {editingId === job.id ? (
-                      <div className="flex flex-col gap-2">
-                        <input
-                          value={editUrl}
-                          onChange={(e) => setEditUrl(e.target.value)}
-                          className="w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs font-mono text-gray-900"
-                          placeholder="https://... or mailto:..."
-                        />
-                        <div className="flex gap-2">
+                      <div className="space-y-2 rounded-xl border border-gray-200 bg-gray-50 p-3">
+                        <div>
+                          <label className="text-[11px] font-semibold text-gray-600">
+                            Apply link
+                          </label>
+                          <input
+                            value={form.original_url}
+                            onChange={(e) =>
+                              setForm((f) => ({
+                                ...f,
+                                original_url: e.target.value,
+                              }))
+                            }
+                            className="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs font-mono text-gray-900"
+                            placeholder="https://... or mailto:..."
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-semibold text-gray-600">
+                            Application address
+                          </label>
+                          <textarea
+                            value={form.application_address}
+                            onChange={(e) =>
+                              setForm((f) => ({
+                                ...f,
+                                application_address: e.target.value,
+                              }))
+                            }
+                            rows={4}
+                            className="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs text-gray-900"
+                            placeholder={"The Managing Director\nCompany Ltd\nP.O. Box ...\nDar es Salaam"}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-semibold text-gray-600">
+                            Application email
+                          </label>
+                          <input
+                            value={form.application_email}
+                            onChange={(e) =>
+                              setForm((f) => ({
+                                ...f,
+                                application_email: e.target.value,
+                              }))
+                            }
+                            className="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs text-gray-900"
+                            placeholder="hr@company.co.tz"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-semibold text-gray-600">
+                            Deadline (YYYY-MM-DD)
+                          </label>
+                          <input
+                            type="date"
+                            value={form.deadline}
+                            onChange={(e) =>
+                              setForm((f) => ({
+                                ...f,
+                                deadline: e.target.value,
+                              }))
+                            }
+                            className="mt-0.5 w-full rounded-lg border border-gray-300 px-2 py-1.5 text-xs text-gray-900"
+                          />
+                        </div>
+                        <div className="flex gap-2 pt-1">
                           <button
                             type="button"
-                            disabled={savingLink}
-                            onClick={() => saveLink(job.id)}
-                            className="inline-flex items-center gap-1 rounded-md bg-[#00A651] px-2 py-1 text-xs font-semibold text-white"
+                            disabled={saving}
+                            onClick={() => saveEdit(job.id)}
+                            className="inline-flex items-center gap-1 rounded-md bg-[#00A651] px-2.5 py-1.5 text-xs font-semibold text-white"
                           >
                             <Check className="h-3 w-3" /> Save
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingId(null)}
-                            className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700"
+                            className="inline-flex items-center gap-1 rounded-md border border-gray-300 px-2.5 py-1.5 text-xs text-gray-700"
                           >
                             <X className="h-3 w-3" /> Cancel
                           </button>
@@ -278,26 +356,42 @@ export function JobsTable({ initialJobs }: { initialJobs: Job[] }) {
                       </div>
                     ) : (
                       <div className="space-y-1.5">
-                        <div className="flex items-start gap-2">
+                        <div className="flex items-start gap-1.5">
                           <Link2 className="h-3.5 w-3.5 text-gray-400 mt-0.5 shrink-0" />
                           <p className="text-xs text-gray-600 break-all line-clamp-2">
                             {job.original_url || "— no link —"}
                           </p>
                         </div>
-                        <div className="flex flex-wrap gap-2">
+                        {job.application_address && (
+                          <div className="flex items-start gap-1.5">
+                            <MapPin className="h-3.5 w-3.5 text-gray-400 mt-0.5 shrink-0" />
+                            <p className="text-xs text-gray-600 whitespace-pre-line line-clamp-3">
+                              {job.application_address}
+                            </p>
+                          </div>
+                        )}
+                        {job.deadline && (
+                          <div className="flex items-center gap-1.5">
+                            <Calendar className="h-3.5 w-3.5 text-gray-400" />
+                            <p className="text-xs text-gray-600">
+                              Deadline: {job.deadline}
+                            </p>
+                          </div>
+                        )}
+                        <div className="flex flex-wrap gap-2 pt-1">
                           <button
                             type="button"
-                            onClick={() => startEditLink(job)}
+                            onClick={() => startEdit(job)}
                             className="inline-flex items-center gap-1 rounded-md border border-gray-300 bg-white px-2 py-1 text-xs font-medium text-gray-800 hover:bg-gray-50"
                           >
-                            <Pencil className="h-3 w-3" /> Edit link
+                            <Pencil className="h-3 w-3" /> Edit details
                           </button>
                           {job.original_url && (
                             <a
                               href={job.original_url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-md border border-[#00A651]/40 bg-green-50 px-2 py-1 text-xs font-medium text-[#00A651] hover:bg-green-100"
+                              className="inline-flex items-center gap-1 rounded-md border border-[#00A651]/40 bg-green-50 px-2 py-1 text-xs font-medium text-[#00A651]"
                             >
                               <ExternalLink className="h-3 w-3" /> Open apply
                             </a>
@@ -330,11 +424,9 @@ export function JobsTable({ initialJobs }: { initialJobs: Job[] }) {
                       <button
                         type="button"
                         onClick={() => shareWhatsApp(job)}
-                        title="Share to WhatsApp"
                         className="inline-flex items-center gap-1.5 rounded-lg bg-[#25D366]/15 px-2.5 py-1.5 text-xs font-semibold text-[#128C7E] hover:bg-[#25D366]/25"
                       >
-                        <Share2 className="h-3.5 w-3.5" />
-                        Share
+                        <Share2 className="h-3.5 w-3.5" /> Share
                       </button>
                       {job.slug && (
                         <a
@@ -352,11 +444,8 @@ export function JobsTable({ initialJobs }: { initialJobs: Job[] }) {
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-10 text-center text-gray-500"
-                  >
-                    No jobs in this view. Publish from Fetch Jobs first.
+                  <td colSpan={6} className="px-4 py-10 text-center text-gray-500">
+                    No jobs in this view.
                   </td>
                 </tr>
               )}

@@ -23,11 +23,13 @@ export function SettingsForm({ initial }: { initial: any }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         site_name: formData.get("site_name"),
-        ad_popunder: formData.get("ad_popunder"),
-        ad_socialbar: formData.get("ad_socialbar"),
-        ad_smartlink: formData.get("ad_smartlink"),
+        monetag_meta: formData.get("monetag_meta"),
         ad_extra: formData.get("ad_extra"),
         ai_prompt: formData.get("ai_prompt"),
+        // clear old adsterra fields
+        ad_popunder: "",
+        ad_socialbar: "",
+        ad_smartlink: "",
       }),
     });
 
@@ -38,16 +40,6 @@ export function SettingsForm({ initial }: { initial: any }) {
     }
     setSaving(false);
   }
-
-  const defaultPopunder =
-    initial?.ad_popunder ||
-    `<script data-cfasync="false" src="https://afders.org/1/3b2ff3fc12f243e1f9bbe5ecbce4a7b2"></script>`;
-  const defaultSocial =
-    initial?.ad_socialbar ||
-    `<script data-cfasync="false" src="https://bicea.org/14/57630f4628228cba79188b7ccc70324a"></script>`;
-  const defaultSmartlink =
-    initial?.ad_smartlink ||
-    `https://arwf.org/4/4dc9d89867fd34b4854ac38af1fdc901`;
 
   return (
     <form onSubmit={handleSubmit} className="max-w-2xl space-y-6 text-gray-900">
@@ -79,56 +71,34 @@ export function SettingsForm({ initial }: { initial: any }) {
 
       <section className="rounded-2xl border border-gray-200 bg-white p-6 space-y-5 shadow-sm">
         <h2 className="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">
-          Adsterra Ads
+          Monetag
         </h2>
         <p className={help}>
-          Paste full script tags from Adsterra. They load on the public site only
-          (not admin). Smartlink can be used on “Sponsored” buttons.
+          Verification meta is already in the site head. You can store the content
+          value here for reference.
         </p>
-
         <div>
-          <label className={label}>Popunder unit code</label>
-          <textarea
-            name="ad_popunder"
-            rows={3}
-            defaultValue={defaultPopunder}
-            className={`${field} font-mono text-xs text-gray-800`}
-            placeholder='<script data-cfasync="false" src="https://..."></script>'
-          />
-          <p className={help}>Zone: Popunder_1</p>
-        </div>
-
-        <div>
-          <label className={label}>Social Bar unit code</label>
-          <textarea
-            name="ad_socialbar"
-            rows={3}
-            defaultValue={defaultSocial}
-            className={`${field} font-mono text-xs text-gray-800`}
-            placeholder='<script data-cfasync="false" src="https://..."></script>'
-          />
-          <p className={help}>Zone: SocialBar_1</p>
-        </div>
-
-        <div>
-          <label className={label}>Smartlink URL</label>
+          <label className={label}>Monetag meta content</label>
           <input
-            name="ad_smartlink"
-            defaultValue={defaultSmartlink}
+            name="monetag_meta"
+            defaultValue={
+              initial?.monetag_meta ||
+              "a24c67a7d454c7beb26d49b14db7f869"
+            }
             className={`${field} font-mono text-xs text-gray-800`}
-            placeholder="https://arwf.org/..."
           />
-          <p className={help}>Zone: Smartlink_1 — used for sponsored CTA links</p>
+          <p className={help}>
+            Live tag: &lt;meta name=&quot;monetag&quot; content=&quot;…&quot; /&gt;
+          </p>
         </div>
-
         <div>
-          <label className={label}>Extra ad units (optional)</label>
+          <label className={label}>Extra ad scripts (optional)</label>
           <textarea
             name="ad_extra"
             rows={3}
             defaultValue={initial?.ad_extra || ""}
             className={`${field} font-mono text-xs text-gray-800`}
-            placeholder="Paste additional Adsterra / Monetag scripts"
+            placeholder="Paste extra Monetag / script tags only if needed later"
           />
         </div>
       </section>
@@ -144,11 +114,8 @@ export function SettingsForm({ initial }: { initial: any }) {
             rows={8}
             defaultValue={initial?.ai_prompt || ""}
             className={`${field} text-gray-900`}
-            placeholder="Leave empty to use the built-in Mitihani-style prompt. Only override if you need special instructions."
+            placeholder="Leave empty to use the built-in professional job format."
           />
-          <p className={help}>
-            Used only by the “AI generate” fetch method. Scrape / RSS / Manual ignore this.
-          </p>
         </div>
       </section>
 

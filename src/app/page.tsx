@@ -1,10 +1,8 @@
-import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { TopBar } from "@/components/layout/TopBar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { JobCard } from "@/components/jobs/JobCard";
-import { AdScripts } from "@/components/ads/AdScripts";
-import { SmartlinkButton } from "@/components/ads/SmartlinkButton";
 import {
   MapPin,
   Briefcase,
@@ -63,7 +61,6 @@ export default async function HomePage({
 }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const service = createServiceClient();
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -98,23 +95,11 @@ export default async function HomePage({
     .eq("status", "published")
     .or(`deadline.is.null,deadline.gte.${today}`);
 
-  const { data: settings } = await service
-    .from("settings")
-    .select("ad_popunder, ad_socialbar, ad_extra, ad_smartlink")
-    .eq("id", 1)
-    .single();
-
   const typedJobs = (jobs || []) as Job[];
 
   return (
     <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#0A0A0A] pb-20 md:pb-0">
       <TopBar />
-
-      <AdScripts
-        popunder={settings?.ad_popunder}
-        socialbar={settings?.ad_socialbar}
-        extra={settings?.ad_extra}
-      />
 
       <main className="mx-auto max-w-7xl px-4 pt-6">
         <section className="mb-6">
@@ -125,11 +110,6 @@ export default async function HomePage({
             {(totalJobs || 0).toLocaleString()} open jobs • Updated daily • Dar
             es Salaam, Mwanza, Arusha...
           </p>
-          <div className="mt-3">
-            <SmartlinkButton href={settings?.ad_smartlink}>
-              Featured opportunities
-            </SmartlinkButton>
-          </div>
 
           <div className="mt-4 flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
             {REGIONS.map((region) => {
