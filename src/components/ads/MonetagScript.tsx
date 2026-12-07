@@ -1,11 +1,26 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
-/** Ad network scripts (vignette + tag) */
+/**
+ * Ad scripts load ONLY on list pages (home, saved).
+ * Never on /jobs/* so "Apply" clicks are not intercepted by vignette/popunder.
+ */
 export function MonetagScript() {
+  const pathname = usePathname() || "/";
+
   useEffect(() => {
     if (typeof document === "undefined") return;
+
+    // Skip job detail, admin, and API routes
+    if (
+      pathname.startsWith("/jobs/") ||
+      pathname.startsWith("/admin") ||
+      pathname.startsWith("/api")
+    ) {
+      return;
+    }
 
     // Vignette zone 12442730
     if (!document.querySelector('script[data-ajira-ad="vignette-12442730"]')) {
@@ -28,7 +43,7 @@ export function MonetagScript() {
       t.setAttribute("data-ajira-ad", "tag-12442731");
       document.body.appendChild(t);
     }
-  }, []);
+  }, [pathname]);
 
   return null;
 }

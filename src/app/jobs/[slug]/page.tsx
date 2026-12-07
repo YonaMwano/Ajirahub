@@ -216,7 +216,8 @@ export default async function JobDetailPage({
                 <a
                   href={typedJob.original_url}
                   target={typedJob.original_url?.startsWith("mailto:") ? undefined : "_blank"}
-                  rel="noopener noreferrer"
+                  rel="noopener noreferrer nofollow"
+                  data-ajira-apply="1"
                   className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#00A651] px-8 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-[#008C44] transition"
                 >
                   {typedJob.original_url?.startsWith("mailto:")
