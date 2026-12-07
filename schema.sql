@@ -127,3 +127,14 @@ $$ language plpgsql;
 -- Application contact fields (run safely on existing DB)
 alter table public.jobs add column if not exists application_email text;
 alter table public.jobs add column if not exists application_address text;
+
+
+-- Ensure daily_stats exists for visitor counter
+create table if not exists public.daily_stats (
+  date date primary key,
+  visitors integer default 0,
+  jobs_posted integer default 0
+);
+
+-- Prefer service role for increments; optional public insert if using anon key only
+alter table public.daily_stats enable row level security;

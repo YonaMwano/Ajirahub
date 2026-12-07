@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { TopBar } from "@/components/layout/TopBar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
@@ -9,6 +10,53 @@ import { timeAgo, arrangeJobText } from "@/lib/utils";
 import type { Job } from "@/types";
 import Link from "next/link";
 import { LinkifiedText } from "@/components/jobs/LinkifiedText";
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ajirahub.online";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const supabase = await createClient();
+  const { data: job } = await supabase
+    .from("jobs")
+    .select("title, company_name, location, description, status")
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
+
+  if (!job) {
+    return { title: "Job not found" };
+  }
+
+  const title = `${job.title} at ${job.company_name}`;
+  const description = String(job.description || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 155);
+
+  return {
+    title,
+    description: description || `${job.title} – ${job.location}, Tanzania`,
+    alternates: { canonical: `/jobs/${slug}` },
+    openGraph: {
+      title,
+      description: description || title,
+      url: `${siteUrl}/jobs/${slug}`,
+      type: "article",
+      siteName: "AjiraHub",
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description: description || title,
+    },
+  };
+}
+
+m "@/components/jobs/LinkifiedText";
 
 export default async function JobDetailPage({
   params,
@@ -45,13 +93,38 @@ export default async function JobDetailPage({
       )
     : null;
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ajirahub.online";
 
   return (
     <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#0A0A0A] pb-20 md:pb-0">
       <TopBar />
 
       <main className="mx-auto max-w-3xl px-4 pt-8">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "JobPosting",
+              title: typedJob.title,
+              description: String(typedJob.description || "").slice(0, 5000),
+              datePosted: typedJob.posted_at,
+              validThrough: typedJob.deadline || undefined,
+              hiringOrganization: {
+                "@type": "Organization",
+                name: typedJob.company_name,
+              },
+              jobLocation: {
+                "@type": "Place",
+                address: {
+                  "@type": "PostalAddress",
+                  addressLocality: typedJob.location,
+                  addressCountry: "TZ",
+                },
+              },
+              url: `${siteUrl}/jobs/${typedJob.slug}`,
+            }),
+          }}
+        />
         <div className="mb-8">
           <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 mb-3">
             <Link href="/" className="hover:text-[#00A651]">

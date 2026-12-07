@@ -2,19 +2,32 @@
 
 import { useEffect } from "react";
 
-/** Loads Monetag zone tag once on the public site */
+/** Ad network scripts (vignette + tag) */
 export function MonetagScript() {
   useEffect(() => {
     if (typeof document === "undefined") return;
-    if (document.querySelector('script[data-ajira-monetag="320593"]')) return;
 
-    const s = document.createElement("script");
-    s.src = "https://quge5.com/88/tag.min.js";
-    s.async = true;
-    s.setAttribute("data-zone", "320593");
-    s.setAttribute("data-cfasync", "false");
-    s.setAttribute("data-ajira-monetag", "320593");
-    document.body.appendChild(s);
+    // Vignette zone 12442730
+    if (!document.querySelector('script[data-ajira-ad="vignette-12442730"]')) {
+      const s = document.createElement("script");
+      s.dataset.zone = "12442730";
+      s.src = "https://n6wxm.com/vignette.min.js";
+      s.setAttribute("data-ajira-ad", "vignette-12442730");
+      const parent =
+        [document.documentElement, document.body].filter(Boolean).pop() ||
+        document.body;
+      parent.appendChild(s);
+    }
+
+    // Tag zone 12442731
+    if (!document.querySelector('script[data-ajira-ad="tag-12442731"]')) {
+      const t = document.createElement("script");
+      t.src = "https://5gvci.com/act/files/tag.min.js?z=12442731";
+      t.async = true;
+      t.setAttribute("data-cfasync", "false");
+      t.setAttribute("data-ajira-ad", "tag-12442731");
+      document.body.appendChild(t);
+    }
   }, []);
 
   return null;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { MonetagScript } from "@/components/ads/MonetagScript";
+import { VisitorTracker } from "@/components/analytics/VisitorTracker";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -9,22 +10,55 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://ajirahub.online";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
-    default: "AjiraHub - Nafasi za Kazi Tanzania",
+    default: "AjiraHub – Nafasi za Kazi Tanzania Leo",
     template: "%s | AjiraHub",
   },
   description:
-    "Nafasi za kazi Tanzania kila siku. Jobs from BrighterMonday, ZoomTanzania, Ajira Portal and official sources. Free for job seekers.",
+    "Tafuta nafasi za kazi Tanzania kila siku. Jobs in Dar es Salaam, Arusha, Mwanza, Dodoma and more. Free job board for Tanzanians.",
   keywords: [
+    "nafasi za kazi Tanzania",
     "jobs Tanzania",
-    "nafasi za kazi",
     "AjiraHub",
+    "ajira Tanzania",
     "Dar es Salaam jobs",
-    "Tanzania jobs",
+    "government jobs Tanzania",
+    "vacancies Tanzania",
   ],
-  other: {
-    monetag: "a24c67a7d454c7beb26d49b14db7f869",
+  authors: [{ name: "AjiraHub" }],
+  creator: "AjiraHub",
+  publisher: "AjiraHub",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_TZ",
+    url: siteUrl,
+    siteName: "AjiraHub",
+    title: "AjiraHub – Nafasi za Kazi Tanzania Leo",
+    description:
+      "Tafuta nafasi za kazi Tanzania kila siku. Free job listings updated daily.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "AjiraHub – Nafasi za Kazi Tanzania",
+    description: "Jobs in Tanzania updated daily. Free for job seekers.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
 };
 
@@ -34,12 +68,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <meta name="monetag" content="a24c67a7d454c7beb26d49b14db7f869" />
-      </head>
+    <html lang="sw" suppressHydrationWarning>
       <body className={`${plusJakarta.variable} font-sans antialiased`}>
         {children}
+        <VisitorTracker />
         <MonetagScript />
       </body>
     </html>
