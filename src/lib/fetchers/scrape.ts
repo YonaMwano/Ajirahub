@@ -1,6 +1,5 @@
 import * as cheerio from "cheerio";
 import { callGroq, extractJsonArray, LONG_STYLE_RULES } from "./polish";
-import { parseDeadlineFromText } from "@/lib/utils";
 import {
   isBlockedApplyUrl,
   isUsefulApplyUrl,
@@ -8,6 +7,7 @@ import {
   stripBlockedUrlsFromText,
   pickPrimaryApplyUrl,
 } from "@/lib/apply-url";
+import { parseDeadlineFromText } from "@/lib/utils";
 
 function asString(v: unknown): string {
   if (v == null) return "";
@@ -202,17 +202,15 @@ async function extractArticle(url: string): Promise<ExtractedArticle> {
   const emails = extractEmails(text + " " + html);
   const apply_links = extractApplyLinks($, url);
 
-  // Prefer real page links / email; null if only fallback would be portal
-  let primary_or_null: string | null = null;
-  const ranked = apply_links
-    .filter((l) => isUsefulApplyUrl(l.url))
-    .map((l) => ({ ...l, score: scoreApplyLink(l.label, l.url) }))
-    .filter((l) => l.score > 0)
-    .sort((a, b) => b.score - a.score);
-  if (ranked[0]) primary_or_null = ranked[0].url;
-  else if (emails[0]) primary_or_null = `mailto:${emails[0]}`;
+  const primary_apply_url = pickPrimaryApplyUrl(apply_links, emails, null);
+  // pickPrimary always returns something; treat portal fallback as null for mirror logic
+  const primary_or_null =
+    primary_apply_url && !isBlockedApplyUrl(primary_apply_url)
+      ? primary_apply_url
+      : emails[0]
+        ? `mailto:${emails[0]}`
+        : null;
 
-  const deadline = parseDeadlineFromText(text);
   return {
     source_page: url,
     title,
@@ -220,7 +218,7 @@ async function extractArticle(url: string): Promise<ExtractedArticle> {
     emails,
     apply_links,
     primary_apply_url: primary_or_null,
-    deadline,
+    deadline: parseDeadlineFromText(text),
   };
 }
 
@@ -281,7 +279,6 @@ Emails found: ${a.emails.join(", ") || "none"}
 Real application links found:
 ${linkLines}
 Primary apply URL to prefer: ${a.primary_apply_url || "none"}
-Deadline found in page text: ${a.deadline || "none — set null if unknown"}
 Extracted text: ${asString(a.text).slice(0, 2800)}`;
     })
     .join("\n\n---\n\n");
@@ -315,31 +312,36 @@ ${payload}`;
 
   return jobs.map((j: any, i: number) => {
     const src = articles[Math.min(i, articles.length - 1)] || articles[0];
-    // Restore priority: real scraped employer link → AI url if clean → email → portal
     let original = pickPrimaryApplyUrl(
-      src?.apply_links || [],
+      [
+        ...(src?.apply_links || []),
+        {
+          label: "ai",
+          url: asString(j?.original_url).trim(),
+        },
+      ].filter((l) => l.url),
       [
         asString(j?.application_email),
         ...(src?.emails || []),
       ].filter(Boolean) as string[],
-      asString(j?.original_url).trim() || src?.primary_apply_url || null
+      null
     );
 
+    // Absolute ban: never mitihani/necta/cv-mills
     if (isBlockedApplyUrl(original)) {
-      original = src?.emails?.[0]
-        ? `mailto:${src.emails[0]}`
-        : "https://portal.ajira.go.tz";
+      if (src?.emails?.[0]) original = `mailto:${src.emails[0]}`;
+      else original = "https://portal.ajira.go.tz";
     }
 
     let how = stripBlockedUrlsFromText(asString(j?.how_to_apply));
+    // Keep a single apply target only — do not dump every scraped URL into the page
     if (how) {
+      // Remove leftover "All application links" blocks from older AI output
       how = how.replace(/\n*All application links:[\s\S]*$/i, "").trim();
       how = how.replace(
         /This vacancy has multiple positions[\s\S]*?(?=\n\n|Submit before|$)/i,
         ""
       ).trim();
-      // Keep one apply experience: no long URL lists in body
-      how = how.replace(/https?:\/\/[^\s]+/gi, "").replace(/\n{3,}/g, "\n\n").trim();
     }
     if (!how || how.length < 40) {
       if (original.startsWith("mailto:")) {
@@ -364,7 +366,7 @@ ${payload}`;
       how_to_apply: how,
       application_email: email,
       application_address: asString(j?.application_address) || null,
-      deadline: asString(j?.deadline).slice(0, 10) || src?.deadline || null,
+      deadline: (asString(j?.deadline).slice(0, 10) || src?.deadline || null),
       original_url: original,
       source: String(src?.source_page || "").includes("mitihani")
         ? "Mitihani Careers"

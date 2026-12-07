@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
 import { isValidCompanyName, stripAiMarkdown, arrangeJobText, normalizeCategory, asText, parseDeadlineFromText } from "@/lib/utils";
+// parseDeadlineFromText used below
 import {
   isBlockedApplyUrl,
   isUsefulApplyUrl,
@@ -27,7 +28,7 @@ function normalizeJobs(jobs: any[]) {
     })
     .map((j, i) => {
       const company = String(j.company_name || j.company || "").trim();
-      // Real future deadline only — from field or scraped text, never invent
+      // Real future deadline only — never invent "14 days"
       let deadline: string | null = null;
       if (j.deadline) {
         const d = String(j.deadline).slice(0, 10);
@@ -57,11 +58,13 @@ function normalizeJobs(jobs: any[]) {
         .map((m) => m[0].replace(/[.,);]+$/, ""))
         .filter((u) => isUsefulApplyUrl(u));
 
-      // Prefer field original_url (already extracted by scrape), then body links, then email
       let url = pickPrimaryApplyUrl(
-        httpLinks.map((u) => ({ label: "body", url: u })),
+        [
+          { label: "field", url: String(j.original_url || "").trim() },
+          ...httpLinks.map((u) => ({ label: "body", url: u })),
+        ].filter((l) => l.url),
         email ? [String(email)] : [],
-        String(j.original_url || "").trim()
+        null
       );
 
       if (isBlockedApplyUrl(url)) {
