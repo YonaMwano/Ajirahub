@@ -219,38 +219,6 @@ async function extractArticle(url: string): Promise<ExtractedArticle> {
   };
 }
 
-function formatMultiLinksBlock(
-  links: { label: string; url: string }[],
-  emails: string[]
-): string {
-  const lines: string[] = ["Mode of Application", ""];
-
-  if (links.length > 1) {
-    lines.push("This vacancy has multiple positions / application links:");
-    links.forEach((l, i) => {
-      lines.push(`${i + 1}. ${l.label}`);
-      lines.push(`   Apply: ${l.url}`);
-    });
-    lines.push("");
-  } else if (links.length === 1) {
-    lines.push(`1. Prepare your CV, cover letter and certificates.`);
-    lines.push(`2. Apply via the official application channel.`);
-    lines.push(`3. Application link: ${links[0].url}`);
-    lines.push("");
-  }
-
-  if (emails.length) {
-    lines.push("Application email(s):");
-    emails.forEach((e) => lines.push(`• ${e}`));
-    lines.push("");
-  }
-
-  lines.push(
-    "Submit before the deadline. Only shortlisted candidates will be contacted."
-  );
-  return lines.join("\n");
-}
-
 /** Scrape sources, extract REAL apply links/emails, AI-format content. */
 export async function runScrapeMethod() {
   let mitihani: { url: string; title: string }[] = [];
@@ -317,12 +285,8 @@ ${LONG_STYLE_RULES}
 
 CRITICAL APPLY LINK RULES:
 1. original_url MUST be the employer's real application link or mailto: email — NEVER careers.mitihani.co.tz or nectapastpapers.com if a real link/email was found.
-2. If multiple application links exist (e.g. 11 Geita positions), do NOT invent one job only: either
-   a) Prefer the main/general apply portal as original_url, AND list EVERY position with its own numbered link inside how_to_apply, OR
-   b) If clearly separate roles with separate links, return SEPARATE job objects (one per distinct position title) each with its own original_url.
-3. how_to_apply must list each position link in numbered plain text:
-   1. Position name
-      Apply: https://...
+2. If multiple application links exist, pick ONE best official apply portal/email as original_url. Optionally return SEPARATE job objects only when position titles are clearly different.
+3. how_to_apply: short Mode of Application steps only. Do NOT list every URL. Users will use the single Apply button.
 4. application_email: first real email found, else null.
 5. application_address: multi-line P.O. Box block if present.
 6. description/requirements are STRINGS with clear sections and • bullets.
@@ -366,23 +330,21 @@ ${payload}`;
     }
 
     let how = stripBlockedUrlsFromText(asString(j?.how_to_apply));
-    if (
-      src &&
-      src.apply_links.length > 1 &&
-      !/https?:\/\//i.test(how)
-    ) {
-      how = formatMultiLinksBlock(src.apply_links, src.emails);
-    } else if (src && src.apply_links.length > 1) {
-      // Append full link list if missing some URLs
-      const missing = src.apply_links.filter(
-        (l) => !how.includes(l.url)
-      );
-      if (missing.length) {
-        how +=
-          "\n\nAll application links:\n" +
-          src.apply_links
-            .map((l, n) => `${n + 1}. ${l.label}\n   Apply: ${l.url}`)
-            .join("\n");
+    // Keep a single apply target only — do not dump every scraped URL into the page
+    if (how) {
+      // Remove leftover "All application links" blocks from older AI output
+      how = how.replace(/\n*All application links:[\s\S]*$/i, "").trim();
+      how = how.replace(
+        /This vacancy has multiple positions[\s\S]*?(?=\n\n|Submit before|$)/i,
+        ""
+      ).trim();
+    }
+    if (!how || how.length < 40) {
+      if (original.startsWith("mailto:")) {
+        const em = original.replace(/^mailto:/i, "").split("?")[0];
+        how = `Mode of Application\n\n1. Prepare your CV, cover letter and certificates.\n2. Email your application to ${em} with the job title in the subject line.\n3. Submit before the deadline. Only shortlisted candidates will be contacted.`;
+      } else {
+        how = `Mode of Application\n\n1. Prepare your CV, cover letter and certificates.\n2. Use the Apply button to open the official application page.\n3. Submit before the deadline. Only shortlisted candidates will be contacted.`;
       }
     }
 

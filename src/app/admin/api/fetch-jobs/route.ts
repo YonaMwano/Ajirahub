@@ -162,7 +162,13 @@ function normalizeJobs(jobs: any[]) {
           j.requirements ||
             "• Relevant academic qualification from a recognised institution\n• Proven experience in a related role\n• Strong communication and interpersonal skills\n• Ability to work independently and in a team\n• Computer literacy\n• High integrity and professionalism"
         ),
-        how_to_apply: arrangeJobText(stripBlockedUrlsFromText(how)),
+        how_to_apply: arrangeJobText(
+          stripBlockedUrlsFromText(how)
+            // Hide raw URL list from How to Apply — Apply button carries the link
+            .replace(/https?:\/\/[^\s]+/gi, "")
+            .replace(/\n{3,}/g, "\n\n")
+            .trim()
+        ),
         original_url: url,
         application_email: email,
         application_address: address,

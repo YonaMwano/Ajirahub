@@ -76,8 +76,6 @@ export default async function JobDetailPage({
   if (!job) notFound();
 
   const typedJob = job as Job;
-  const applyLinkCount = (typedJob.how_to_apply || "").match(/https?:\/\//gi)?.length || 0;
-  const multiApply = applyLinkCount > 1;
   const safeApplyUrl =
     typedJob.original_url && !isBlockedApplyUrl(typedJob.original_url)
       ? typedJob.original_url
@@ -231,9 +229,7 @@ export default async function JobDetailPage({
                 >
                   {safeApplyUrl.startsWith("mailto:")
                     ? "Send CV by Email"
-                    : multiApply
-                      ? "Open main application link"
-                      : "Apply for this Job"}
+                    : "Apply for this Job"}
                   <ExternalLink className="h-4 w-4" />
                 </a>
               </div>
