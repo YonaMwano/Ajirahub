@@ -41,6 +41,22 @@ function normalizeJobs(jobs: any[]) {
         ) || [])[0] ||
         null;
 
+      const isMirror = (u: string) =>
+        /mitihani\.co\.tz|nectapastpapers\.com|nectapastpaper\.com/i.test(u || "");
+
+      // Prefer real apply URLs found in how_to_apply text over Mitihani/Necta mirrors
+      if (!url || isMirror(url)) {
+        const httpLinks = Array.from(
+          blob.matchAll(/https?:\/\/[^\s<>"'\]]+/gi)
+        )
+          .map((m) => m[0].replace(/[.,);]+$/, ""))
+          .filter((u) => !isMirror(u));
+        if (httpLinks[0]) url = httpLinks[0];
+        else if (email) {
+          url = `mailto:${email}?subject=${encodeURIComponent("Application: " + (j.title || ""))}`;
+        }
+      }
+
       // Physical / postal application address (keep multi-line blocks)
       let address =
         j.application_address ||
@@ -85,8 +101,13 @@ function normalizeJobs(jobs: any[]) {
         if (email) {
           url = `mailto:${email}?subject=${encodeURIComponent("Application: " + j.title)}`;
         } else {
+          // Last resort only — prefer never pointing to a content mirror
           url = "https://portal.ajira.go.tz";
         }
+      }
+      // Never keep Mitihani/Necta as apply target if email exists
+      if (isMirror(url) && email) {
+        url = `mailto:${email}?subject=${encodeURIComponent("Application: " + j.title)}`;
       }
 
       let how = String(j.how_to_apply || "").trim();

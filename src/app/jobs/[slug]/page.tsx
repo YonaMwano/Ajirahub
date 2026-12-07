@@ -75,6 +75,8 @@ export default async function JobDetailPage({
   if (!job) notFound();
 
   const typedJob = job as Job;
+  const applyLinkCount = (typedJob.how_to_apply || "").match(/https?:\/\//gi)?.length || 0;
+  const multiApply = applyLinkCount > 1;
 
   const { data: similar } = await supabase
     .from("jobs")
@@ -221,7 +223,9 @@ export default async function JobDetailPage({
                 >
                   {typedJob.original_url?.startsWith("mailto:")
                     ? "Send CV by Email"
-                    : "Apply for this Job"}
+                    : multiApply
+                      ? "Open main application link"
+                      : "Apply for this Job"}
                   <ExternalLink className="h-4 w-4" />
                 </a>
               </div>
