@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
-import { isValidCompanyName, stripAiMarkdown, arrangeJobText, normalizeCategory, asText } from "@/lib/utils";
+import { isValidCompanyName, stripAiMarkdown, arrangeJobText, normalizeCategory, asText, parseDeadlineFromText } from "@/lib/utils";
+// parseDeadlineFromText used below
 import {
   isBlockedApplyUrl,
   isUsefulApplyUrl,
@@ -27,13 +28,18 @@ function normalizeJobs(jobs: any[]) {
     })
     .map((j, i) => {
       const company = String(j.company_name || j.company || "").trim();
-      // Only keep a real future deadline from the source — never invent "14 days"
+      // Real future deadline only — never invent "14 days"
       let deadline: string | null = null;
       if (j.deadline) {
         const d = String(j.deadline).slice(0, 10);
         if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d >= today) {
           deadline = d;
         }
+      }
+      if (!deadline) {
+        deadline = parseDeadlineFromText(
+          `${j.deadline || ""} ${j.how_to_apply || ""} ${j.description || ""} ${j.requirements || ""}`
+        );
       }
 
       const blob = `${j.how_to_apply || ""} ${j.description || ""} ${j.requirements || ""}`;

@@ -7,6 +7,7 @@ import {
   stripBlockedUrlsFromText,
   pickPrimaryApplyUrl,
 } from "@/lib/apply-url";
+import { parseDeadlineFromText } from "@/lib/utils";
 
 function asString(v: unknown): string {
   if (v == null) return "";
@@ -115,6 +116,7 @@ export type ExtractedArticle = {
   /** Real employer apply links found inside the article (not Mitihani/Necta) */
   apply_links: { label: string; url: string }[];
   primary_apply_url: string | null;
+  deadline: string | null;
 };
 
 function extractEmails(text: string): string[] {
@@ -216,6 +218,7 @@ async function extractArticle(url: string): Promise<ExtractedArticle> {
     emails,
     apply_links,
     primary_apply_url: primary_or_null,
+    deadline: parseDeadlineFromText(text),
   };
 }
 
@@ -256,6 +259,7 @@ export async function runScrapeMethod() {
         emails: [],
         apply_links: [],
         primary_apply_url: null,
+        deadline: null,
       });
     }
   }
@@ -362,6 +366,7 @@ ${payload}`;
       how_to_apply: how,
       application_email: email,
       application_address: asString(j?.application_address) || null,
+      deadline: (asString(j?.deadline).slice(0, 10) || src?.deadline || null),
       original_url: original,
       source: String(src?.source_page || "").includes("mitihani")
         ? "Mitihani Careers"
