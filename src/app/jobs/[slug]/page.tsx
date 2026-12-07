@@ -56,7 +56,6 @@ export async function generateMetadata({
   };
 }
 
-m "@/components/jobs/LinkifiedText";
 
 export default async function JobDetailPage({
   params,
