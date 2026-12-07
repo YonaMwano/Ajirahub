@@ -6,6 +6,8 @@ import { Logo } from "@/components/ui/Logo";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, Suspense } from "react";
 
+const WHATSAPP = "255768942522";
+
 function TopBarInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -45,17 +47,20 @@ function TopBarInner() {
         </form>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <Link
-            href="/post-job"
-            className="hidden sm:inline-flex items-center gap-2 rounded-full bg-[#00A651] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#008C44] transition"
-          >
-            Post a Job – 20,000 TZS
-          </Link>
           <a
-            href="https://wa.me/255700000000"
+            href={`https://wa.me/${WHATSAPP}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366]/20 transition"
+            className="hidden sm:inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#1ebe57] transition"
+          >
+            <MessageCircle className="h-4 w-4" />
+            WhatsApp
+          </a>
+          <a
+            href={`https://wa.me/${WHATSAPP}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex sm:hidden h-10 w-10 items-center justify-center rounded-full bg-[#25D366]/15 text-[#25D366] hover:bg-[#25D366]/25 transition"
             aria-label="WhatsApp"
           >
             <MessageCircle className="h-5 w-5" />
@@ -74,10 +79,7 @@ function TopBarFallback() {
         <div className="hidden flex-1 max-w-xl md:block">
           <div className="h-10 rounded-full bg-gray-100 dark:bg-[#141414]" />
         </div>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="hidden sm:block h-10 w-40 rounded-full bg-gray-100 dark:bg-[#141414]" />
-          <div className="h-10 w-10 rounded-full bg-gray-100 dark:bg-[#141414]" />
-        </div>
+        <div className="h-10 w-10 rounded-full bg-gray-100 dark:bg-[#141414]" />
       </div>
     </header>
   );
