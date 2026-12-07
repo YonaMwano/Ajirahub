@@ -223,7 +223,7 @@ export function JobsTable({ initialJobs }: { initialJobs: Job[] }) {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm min-w-[720px] sm:min-w-[900px]">
+          <table className="w-full text-sm min-w-[980px]">
             <thead className="bg-gray-50 text-left text-gray-600">
               <tr>
                 <th className="px-4 py-3 w-10">
