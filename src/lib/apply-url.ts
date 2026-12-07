@@ -1,29 +1,18 @@
 /**
- * Central rules: what may never be used as an Apply / original_url target.
- * CV builders, aggregators, social, ads, trackers.
+ * Central rules for Apply / original_url targets.
+ * Blocks CV mills, mirrors, social, ads — keeps real employer links.
  */
 
 const BLOCKED_HOSTS = [
-  // Job mirrors / scrapers
   "careers.mitihani.co.tz",
   "mitihani.co.tz",
   "nectapastpapers.com",
   "nectapastpaper.com",
   "job.nectapastpaper.com",
-  // CV creation / resume mills (Tanzania + common)
   "tengenezacv.co.tz",
   "tengeneza-cv.co.tz",
   "tengenezacv.com",
   "cv.co.tz",
-  "mycv.tz",
-  "cvbuilder",
-  "resume.io",
-  "resume-now.com",
-  "myperfectresume.com",
-  "zety.com",
-  "novoresume.com",
-  "canva.com",
-  // Our site + ads
   "ajirahub.online",
   "quge5.com",
   "nap5k.com",
@@ -32,7 +21,6 @@ const BLOCKED_HOSTS = [
   "arwf.org",
   "afders.org",
   "bicea.org",
-  // Social / chat / stores
   "facebook.com",
   "fb.com",
   "fb.me",
@@ -50,7 +38,6 @@ const BLOCKED_HOSTS = [
   "telegram.me",
   "play.google.com",
   "apps.apple.com",
-  // Shorteners / generic
   "bit.ly",
   "tinyurl.com",
   "goo.gl",
@@ -60,11 +47,9 @@ const BLOCKED_HOSTS = [
   "google.co.tz",
 ];
 
-/** Substring match on hostname (catches tengenezacv.co.tz, my-cv-builder.com, etc.) */
 const BLOCKED_HOST_PARTS = [
   "tengenezacv",
   "tengeneza-cv",
-  "tengeneza",
   "cvbuilder",
   "cv-builder",
   "buildcv",
@@ -78,7 +63,6 @@ const BLOCKED_HOST_PARTS = [
   "cvmaker",
   "cv-maker",
   "onlinecv",
-  "mycv.",
   "mitihani",
   "nectapastpaper",
 ];
@@ -86,9 +70,6 @@ const BLOCKED_HOST_PARTS = [
 const BLOCKED_URL_PARTS = [
   "tengenezacv",
   "tengeneza-cv",
-  "/cm?",
-  "/cm/",
-  "/cm",
   "create-cv",
   "make-cv",
   "build-cv",
@@ -104,25 +85,18 @@ export function hostnameOf(url: string): string {
   }
 }
 
-/** True if this must never be original_url or an apply CTA */
 export function isBlockedApplyUrl(url: string | null | undefined): boolean {
   if (!url) return true;
   const raw = String(url).trim();
   if (!raw) return true;
-
-  // mailto is always allowed as apply target
   if (raw.toLowerCase().startsWith("mailto:")) return false;
 
   const low = raw.toLowerCase();
 
+  // Specific CV product paths
+  if (/tengenezacv|tengeneza-cv|\/cm(\?|\/|$)/i.test(low)) return true;
   for (const part of BLOCKED_URL_PARTS) {
-    if (low.includes(part)) {
-      // allow legitimate careers PDFs that mention cv in path rarely —
-      // still block if host is clearly CV product
-      if (part.startsWith("/") || part.includes("tengeneza") || part.includes("builder")) {
-        return true;
-      }
-    }
+    if (low.includes(part)) return true;
   }
 
   const host = hostnameOf(raw);
@@ -131,12 +105,9 @@ export function isBlockedApplyUrl(url: string | null | undefined): boolean {
   if (BLOCKED_HOSTS.some((h) => host === h || host.endsWith("." + h))) {
     return true;
   }
-
   if (BLOCKED_HOST_PARTS.some((p) => host.includes(p))) {
     return true;
   }
-
-  // Host starts with or is exactly something like "cv.something" product sites
   if (/^(cv|resume|mycv)[\.-]/.test(host)) return true;
 
   return false;
@@ -151,25 +122,25 @@ export function isUsefulApplyUrl(url: string): boolean {
   return true;
 }
 
-/** Score higher for real application destinations */
 export function scoreApplyLink(label: string, url: string): number {
-  if (isBlockedApplyUrl(url)) return -100;
+  if (!isUsefulApplyUrl(url)) return -100;
   const t = `${label} ${url}`.toLowerCase();
-  let s = 0;
+  let s = 1; // any real external employer link starts positive
   if (/apply|application|how to apply/.test(t)) s += 8;
   if (/career|vacancy|recruit|portal|jobs?\//.test(t)) s += 5;
   if (/submit|form|online application/.test(t)) s += 4;
   if (/\.pdf(\?|$)/i.test(url)) s += 3;
   if (/position|post|opening/.test(t)) s += 2;
-  // Penalize generic “click here” without apply context
-  if (/click here|read more|learn more|download app/.test(t)) s -= 3;
-  if (/cv|resume|tengeneza/.test(t) && !/submit.*(cv|resume)|attach.*(cv|resume)/.test(t)) {
-    s -= 10;
+  if (/click here|read more|learn more|download app/.test(t)) s -= 2;
+  if (
+    /cv|resume|tengeneza/.test(t) &&
+    !/submit.*(cv|resume)|attach.*(cv|resume)|send.*(cv|resume)/.test(t)
+  ) {
+    s -= 15;
   }
   return s;
 }
 
-/** Remove blocked URLs from free text (how_to_apply etc.) */
 export function stripBlockedUrlsFromText(text: string): string {
   if (!text) return text;
   return text
@@ -184,22 +155,33 @@ export function stripBlockedUrlsFromText(text: string): string {
     .trim();
 }
 
-/** Pick best apply target from candidates + email */
+/**
+ * Choose the best apply URL from scraped links + emails.
+ * Does NOT invent Mitihani. Portal is only last resort when nothing else exists.
+ */
 export function pickPrimaryApplyUrl(
   links: { label: string; url: string }[],
   emails: string[] = [],
-  fallback?: string | null
+  explicitUrl?: string | null
 ): string {
   const ranked = [...links]
-    .filter((l) => isUsefulApplyUrl(l.url))
-    .map((l) => ({ ...l, score: scoreApplyLink(l.label, l.url) }))
-    .filter((l) => l.score >= 0)
+    .filter((l) => l?.url && isUsefulApplyUrl(l.url))
+    .map((l) => ({ ...l, score: scoreApplyLink(l.label || "", l.url) }))
+    .filter((l) => l.score > 0)
     .sort((a, b) => b.score - a.score);
 
-  if (ranked[0]) return ranked[0].url;
-  if (emails[0]) {
-    return `mailto:${emails[0]}`;
+  // 1) Explicit AI/field URL if clean
+  if (explicitUrl && isUsefulApplyUrl(explicitUrl)) {
+    return explicitUrl.trim();
   }
-  if (fallback && isUsefulApplyUrl(fallback)) return fallback;
+
+  // 2) Best ranked employer link from page
+  if (ranked[0]) return ranked[0].url;
+
+  // 3) Email
+  const em = emails.map((e) => String(e || "").trim()).filter(Boolean)[0];
+  if (em) return `mailto:${em}`;
+
+  // 4) Last resort
   return "https://portal.ajira.go.tz";
 }

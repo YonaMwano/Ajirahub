@@ -57,13 +57,11 @@ function normalizeJobs(jobs: any[]) {
         .map((m) => m[0].replace(/[.,);]+$/, ""))
         .filter((u) => isUsefulApplyUrl(u));
 
+      // Prefer field original_url (already extracted by scrape), then body links, then email
       let url = pickPrimaryApplyUrl(
-        [
-          { label: "field", url: String(j.original_url || "").trim() },
-          ...httpLinks.map((u) => ({ label: "body", url: u })),
-        ].filter((l) => l.url),
+        httpLinks.map((u) => ({ label: "body", url: u })),
         email ? [String(email)] : [],
-        null
+        String(j.original_url || "").trim()
       );
 
       if (isBlockedApplyUrl(url)) {
