@@ -42,7 +42,9 @@ function normalizeJobs(jobs: any[]) {
         null;
 
       const isMirror = (u: string) =>
-        /mitihani\.co\.tz|nectapastpapers\.com|nectapastpaper\.com/i.test(u || "");
+        /mitihani\.co\.tz|nectapastpapers\.com|nectapastpaper\.com|tengenezacv\.co\.tz|tengeneza-cv|/\/cm(\?|$|\/)/i.test(
+          u || ""
+        );
 
       // Prefer real apply URLs found in how_to_apply text over Mitihani/Necta mirrors
       if (!url || isMirror(url)) {

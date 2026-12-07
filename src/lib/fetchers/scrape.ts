@@ -7,36 +7,80 @@ function asString(v: unknown): string {
   return String(v);
 }
 
-const MIRROR_HOSTS = [
+/** Aggregators, ads, CV mills — never use as Apply target */
+const BLOCKED_APPLY_HOSTS = [
   "careers.mitihani.co.tz",
   "mitihani.co.tz",
   "nectapastpapers.com",
+  "nectapastpaper.com",
   "job.nectapastpaper.com",
+  "tengenezacv.co.tz",
+  "tengeneza-cv.co.tz",
+  "cv.co.tz",
+  "ajirahub.online",
   "facebook.com",
+  "fb.com",
   "twitter.com",
   "x.com",
   "linkedin.com",
   "instagram.com",
   "youtube.com",
+  "tiktok.com",
   "wa.me",
   "whatsapp.com",
+  "api.whatsapp.com",
   "t.me",
   "telegram.me",
+  "bit.ly",
+  "tinyurl.com",
+  "goo.gl",
+  "google.com",
+  "play.google.com",
+  "apps.apple.com",
+  "quge5.com",
+  "nap5k.com",
+  "n6wxm.com",
+  "5gvci.com",
+  "arwf.org",
+  "afders.org",
+  "bicea.org",
 ];
 
-function isMirrorHost(url: string): boolean {
+const BLOCKED_APPLY_PATH_HINTS = [
+  "/cm",
+  "tengenezacv",
+  "create-cv",
+  "make-cv",
+  "build-cv",
+];
+
+export function isBlockedApplyUrl(url: string): boolean {
+  if (!url) return true;
+  const low = url.toLowerCase();
+  if (BLOCKED_APPLY_PATH_HINTS.some((h) => low.includes(h) && !low.includes("career"))) {
+    // tengenezacv paths etc.
+    if (/tengenezacv|create-cv|make-cv|build-cv|\/cm(\?|$|\/)/i.test(low)) {
+      return true;
+    }
+  }
   try {
     const host = new URL(url).hostname.replace(/^www\./, "").toLowerCase();
-    return MIRROR_HOSTS.some((h) => host === h || host.endsWith("." + h));
+    if (BLOCKED_APPLY_HOSTS.some((h) => host === h || host.endsWith("." + h))) {
+      return true;
+    }
   } catch {
     return true;
   }
+  return false;
+}
+
+function isMirrorHost(url: string): boolean {
+  return isBlockedApplyUrl(url);
 }
 
 function isUsefulApplyUrl(url: string): boolean {
   if (!url || !/^https?:\/\//i.test(url)) return false;
-  if (isMirrorHost(url)) return false;
-  // skip pure media/files sometimes still ok for PDFs of application forms
+  if (isBlockedApplyUrl(url)) return false;
   if (/\.(jpg|jpeg|png|gif|webp|css|js)(\?|$)/i.test(url)) return false;
   return true;
 }
