@@ -1,3 +1,5 @@
+import { isBlockedApplyUrl } from "@/lib/apply-url";
+
 /** Turn plain text with URLs/emails into clickable words (no raw link dump). */
 export function LinkifiedText({ text }: { text: string }) {
   if (!text) return null;
@@ -11,8 +13,6 @@ export function LinkifiedText({ text }: { text: string }) {
       const u = new URL(url);
       const host = u.hostname.replace(/^www\./, "");
       if (host.includes("ajira.go.tz")) return "Open Ajira Portal";
-      if (host.includes("mitihani")) return "Source page (Mitihani)";
-      if (host.includes("nectapastpaper")) return "Source page (Necta)";
       if (/\.pdf$/i.test(u.pathname)) return `Download form (${host})`;
       return `Apply on ${host}`;
     } catch {
@@ -24,6 +24,9 @@ export function LinkifiedText({ text }: { text: string }) {
     <div className="whitespace-pre-wrap text-gray-800 dark:text-gray-200 leading-relaxed">
       {parts.map((part, i) => {
         if (/^https?:\/\//i.test(part)) {
+          if (isBlockedApplyUrl(part)) {
+            return null;
+          }
           return (
             <a
               key={i}

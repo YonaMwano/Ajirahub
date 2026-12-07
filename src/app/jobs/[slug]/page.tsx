@@ -7,6 +7,7 @@ import { Footer } from "@/components/layout/Footer";
 import { JobCard } from "@/components/jobs/JobCard";
 import { MapPin, Clock, Building2, ExternalLink, Share2 } from "lucide-react";
 import { timeAgo, arrangeJobText } from "@/lib/utils";
+import { isBlockedApplyUrl } from "@/lib/apply-url";
 import type { Job } from "@/types";
 import Link from "next/link";
 import { LinkifiedText } from "@/components/jobs/LinkifiedText";
@@ -77,6 +78,12 @@ export default async function JobDetailPage({
   const typedJob = job as Job;
   const applyLinkCount = (typedJob.how_to_apply || "").match(/https?:\/\//gi)?.length || 0;
   const multiApply = applyLinkCount > 1;
+  const safeApplyUrl =
+    typedJob.original_url && !isBlockedApplyUrl(typedJob.original_url)
+      ? typedJob.original_url
+      : typedJob.application_email
+        ? `mailto:${typedJob.application_email}?subject=${encodeURIComponent("Application: " + typedJob.title)}`
+        : null;
 
   const { data: similar } = await supabase
     .from("jobs")
@@ -213,15 +220,16 @@ export default async function JobDetailPage({
                   )}
                 </div>
               )}
+              {safeApplyUrl && (
               <div className="mt-5">
                 <a
-                  href={typedJob.original_url}
-                  target={typedJob.original_url?.startsWith("mailto:") ? undefined : "_blank"}
+                  href={safeApplyUrl}
+                  target={safeApplyUrl.startsWith("mailto:") ? undefined : "_blank"}
                   rel="noopener noreferrer nofollow"
                   data-ajira-apply="1"
                   className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-[#00A651] px-8 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-[#008C44] transition"
                 >
-                  {typedJob.original_url?.startsWith("mailto:")
+                  {safeApplyUrl.startsWith("mailto:")
                     ? "Send CV by Email"
                     : multiApply
                       ? "Open main application link"
@@ -229,6 +237,7 @@ export default async function JobDetailPage({
                   <ExternalLink className="h-4 w-4" />
                 </a>
               </div>
+              )}
             </>
           )}
         </article>

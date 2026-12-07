@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth";
 import { isValidCompanyName, stripAiMarkdown, arrangeJobText, normalizeCategory, asText } from "@/lib/utils";
+import {
+  isBlockedApplyUrl,
+  isUsefulApplyUrl,
+  stripBlockedUrlsFromText,
+  pickPrimaryApplyUrl,
+} from "@/lib/apply-url";
 import { runScrapeMethod } from "@/lib/fetchers/scrape";
 import { runRssMethod } from "@/lib/fetchers/rss";
 import { runManualMethod } from "@/lib/fetchers/manual";
@@ -30,7 +36,6 @@ function normalizeJobs(jobs: any[]) {
         }
       }
 
-      let url = String(j.original_url || "").trim();
       const blob = `${j.how_to_apply || ""} ${j.description || ""} ${j.requirements || ""}`;
       const email =
         j.application_email ||
@@ -41,22 +46,25 @@ function normalizeJobs(jobs: any[]) {
         ) || [])[0] ||
         null;
 
-      const isMirror = (u: string) =>
-        /mitihani\.co\.tz|nectapastpapers\.com|nectapastpaper\.com|tengenezacv\.co\.tz|tengeneza-cv|/\/cm(\?|$|\/)/i.test(
-          u || ""
-        );
+      const httpLinks = Array.from(
+        blob.matchAll(/https?:\/\/[^\s<>"'\]]+/gi)
+      )
+        .map((m) => m[0].replace(/[.,);]+$/, ""))
+        .filter((u) => isUsefulApplyUrl(u));
 
-      // Prefer real apply URLs found in how_to_apply text over Mitihani/Necta mirrors
-      if (!url || isMirror(url)) {
-        const httpLinks = Array.from(
-          blob.matchAll(/https?:\/\/[^\s<>"'\]]+/gi)
-        )
-          .map((m) => m[0].replace(/[.,);]+$/, ""))
-          .filter((u) => !isMirror(u));
-        if (httpLinks[0]) url = httpLinks[0];
-        else if (email) {
-          url = `mailto:${email}?subject=${encodeURIComponent("Application: " + (j.title || ""))}`;
-        }
+      let url = pickPrimaryApplyUrl(
+        [
+          { label: "field", url: String(j.original_url || "").trim() },
+          ...httpLinks.map((u) => ({ label: "body", url: u })),
+        ].filter((l) => l.url),
+        email ? [String(email)] : [],
+        null
+      );
+
+      if (isBlockedApplyUrl(url)) {
+        url = email
+          ? `mailto:${email}?subject=${encodeURIComponent("Application: " + (j.title || ""))}`
+          : "https://portal.ajira.go.tz";
       }
 
       // Physical / postal application address (keep multi-line blocks)
@@ -100,16 +108,14 @@ function normalizeJobs(jobs: any[]) {
       }
 
       if (!url.startsWith("http") && !url.startsWith("mailto:")) {
-        if (email) {
-          url = `mailto:${email}?subject=${encodeURIComponent("Application: " + j.title)}`;
-        } else {
-          // Last resort only — prefer never pointing to a content mirror
-          url = "https://portal.ajira.go.tz";
-        }
+        url = email
+          ? `mailto:${email}?subject=${encodeURIComponent("Application: " + j.title)}`
+          : "https://portal.ajira.go.tz";
       }
-      // Never keep Mitihani/Necta as apply target if email exists
-      if (isMirror(url) && email) {
-        url = `mailto:${email}?subject=${encodeURIComponent("Application: " + j.title)}`;
+      if (isBlockedApplyUrl(url)) {
+        url = email
+          ? `mailto:${email}?subject=${encodeURIComponent("Application: " + j.title)}`
+          : "https://portal.ajira.go.tz";
       }
 
       let how = String(j.how_to_apply || "").trim();
@@ -156,7 +162,7 @@ function normalizeJobs(jobs: any[]) {
           j.requirements ||
             "• Relevant academic qualification from a recognised institution\n• Proven experience in a related role\n• Strong communication and interpersonal skills\n• Ability to work independently and in a team\n• Computer literacy\n• High integrity and professionalism"
         ),
-        how_to_apply: arrangeJobText(how),
+        how_to_apply: arrangeJobText(stripBlockedUrlsFromText(how)),
         original_url: url,
         application_email: email,
         application_address: address,

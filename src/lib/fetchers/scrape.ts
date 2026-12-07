@@ -1,88 +1,17 @@
 import * as cheerio from "cheerio";
 import { callGroq, extractJsonArray, LONG_STYLE_RULES } from "./polish";
+import {
+  isBlockedApplyUrl,
+  isUsefulApplyUrl,
+  scoreApplyLink,
+  stripBlockedUrlsFromText,
+  pickPrimaryApplyUrl,
+} from "@/lib/apply-url";
 
 function asString(v: unknown): string {
   if (v == null) return "";
   if (typeof v === "string") return v;
   return String(v);
-}
-
-/** Aggregators, ads, CV mills — never use as Apply target */
-const BLOCKED_APPLY_HOSTS = [
-  "careers.mitihani.co.tz",
-  "mitihani.co.tz",
-  "nectapastpapers.com",
-  "nectapastpaper.com",
-  "job.nectapastpaper.com",
-  "tengenezacv.co.tz",
-  "tengeneza-cv.co.tz",
-  "cv.co.tz",
-  "ajirahub.online",
-  "facebook.com",
-  "fb.com",
-  "twitter.com",
-  "x.com",
-  "linkedin.com",
-  "instagram.com",
-  "youtube.com",
-  "tiktok.com",
-  "wa.me",
-  "whatsapp.com",
-  "api.whatsapp.com",
-  "t.me",
-  "telegram.me",
-  "bit.ly",
-  "tinyurl.com",
-  "goo.gl",
-  "google.com",
-  "play.google.com",
-  "apps.apple.com",
-  "quge5.com",
-  "nap5k.com",
-  "n6wxm.com",
-  "5gvci.com",
-  "arwf.org",
-  "afders.org",
-  "bicea.org",
-];
-
-const BLOCKED_APPLY_PATH_HINTS = [
-  "/cm",
-  "tengenezacv",
-  "create-cv",
-  "make-cv",
-  "build-cv",
-];
-
-export function isBlockedApplyUrl(url: string): boolean {
-  if (!url) return true;
-  const low = url.toLowerCase();
-  if (BLOCKED_APPLY_PATH_HINTS.some((h) => low.includes(h) && !low.includes("career"))) {
-    // tengenezacv paths etc.
-    if (/tengenezacv|create-cv|make-cv|build-cv|\/cm(\?|$|\/)/i.test(low)) {
-      return true;
-    }
-  }
-  try {
-    const host = new URL(url).hostname.replace(/^www\./, "").toLowerCase();
-    if (BLOCKED_APPLY_HOSTS.some((h) => host === h || host.endsWith("." + h))) {
-      return true;
-    }
-  } catch {
-    return true;
-  }
-  return false;
-}
-
-function isMirrorHost(url: string): boolean {
-  return isBlockedApplyUrl(url);
-}
-
-function isUsefulApplyUrl(url: string): boolean {
-  if (!url || !/^https?:\/\//i.test(url)) return false;
-  if (isBlockedApplyUrl(url)) return false;
-  if (/\.(jpg|jpeg|png|gif|webp|css|js)(\?|$)/i.test(url)) return false;
-  return true;
 }
 
 async function fetchHtml(url: string) {
@@ -239,21 +168,13 @@ function extractApplyLinks(
     links.push({ label: label.slice(0, 120), url: full });
   });
 
-  // Rank apply-like first
-  links.sort((a, b) => {
-    const score = (x: { label: string; url: string }) => {
-      const t = (x.label + " " + x.url).toLowerCase();
-      let s = 0;
-      if (/apply|application/.test(t)) s += 5;
-      if (/career|portal|recruit/.test(t)) s += 3;
-      if (/\.pdf/.test(t)) s += 2;
-      if (/form|submit/.test(t)) s += 2;
-      return s;
-    };
-    return score(b) - score(a);
-  });
+  links.sort(
+    (a, b) => scoreApplyLink(b.label, b.url) - scoreApplyLink(a.label, a.url)
+  );
 
-  return links.slice(0, 20);
+  return links
+    .filter((l) => scoreApplyLink(l.label, l.url) >= 0)
+    .slice(0, 20);
 }
 
 async function extractArticle(url: string): Promise<ExtractedArticle> {
@@ -279,12 +200,14 @@ async function extractArticle(url: string): Promise<ExtractedArticle> {
   const emails = extractEmails(text + " " + html);
   const apply_links = extractApplyLinks($, url);
 
-  let primary_apply_url: string | null = null;
-  if (apply_links.length > 0) {
-    primary_apply_url = apply_links[0].url;
-  } else if (emails.length > 0) {
-    primary_apply_url = `mailto:${emails[0]}`;
-  }
+  const primary_apply_url = pickPrimaryApplyUrl(apply_links, emails, null);
+  // pickPrimary always returns something; treat portal fallback as null for mirror logic
+  const primary_or_null =
+    primary_apply_url && !isBlockedApplyUrl(primary_apply_url)
+      ? primary_apply_url
+      : emails[0]
+        ? `mailto:${emails[0]}`
+        : null;
 
   return {
     source_page: url,
@@ -292,7 +215,7 @@ async function extractArticle(url: string): Promise<ExtractedArticle> {
     text,
     emails,
     apply_links,
-    primary_apply_url,
+    primary_apply_url: primary_or_null,
   };
 }
 
@@ -421,29 +344,28 @@ ${payload}`;
 
   return jobs.map((j: any, i: number) => {
     const src = articles[Math.min(i, articles.length - 1)] || articles[0];
-    let original =
-      asString(j?.original_url).trim() ||
-      src?.primary_apply_url ||
-      "";
+    let original = pickPrimaryApplyUrl(
+      [
+        ...(src?.apply_links || []),
+        {
+          label: "ai",
+          url: asString(j?.original_url).trim(),
+        },
+      ].filter((l) => l.url),
+      [
+        asString(j?.application_email),
+        ...(src?.emails || []),
+      ].filter(Boolean) as string[],
+      null
+    );
 
-    // Force-replace mirror URLs with extracted real apply target
-    if (!original || isMirrorHost(original)) {
-      if (src?.primary_apply_url) {
-        original = src.primary_apply_url;
-      } else if (src?.emails?.[0]) {
-        original = `mailto:${src.emails[0]}`;
-      } else if (src?.source_page) {
-        // last resort: keep source only if nothing else
-        original = src.source_page;
-      }
+    // Absolute ban: never mitihani/necta/cv-mills
+    if (isBlockedApplyUrl(original)) {
+      if (src?.emails?.[0]) original = `mailto:${src.emails[0]}`;
+      else original = "https://portal.ajira.go.tz";
     }
 
-    // If AI returned mirror still, override
-    if (original && isMirrorHost(original) && src?.primary_apply_url) {
-      original = src.primary_apply_url;
-    }
-
-    let how = asString(j?.how_to_apply);
+    let how = stripBlockedUrlsFromText(asString(j?.how_to_apply));
     if (
       src &&
       src.apply_links.length > 1 &&
