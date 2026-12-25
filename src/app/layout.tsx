@@ -34,6 +34,9 @@ export const metadata: Metadata = {
   authors: [{ name: "AjiraHub" }],
   creator: "AjiraHub",
   publisher: "AjiraHub",
+  other: {
+    "facebook-domain-verification": "cru83g2fj9fjufyxc4v4fnrt94m32u",
+  },
   alternates: {
     canonical: "/",
   },
