@@ -8,6 +8,7 @@ import { JobCard } from "@/components/jobs/JobCard";
 import { MapPin, Clock, Building2, ExternalLink, Share2 } from "lucide-react";
 import { timeAgo, arrangeJobText } from "@/lib/utils";
 import { isBlockedApplyUrl } from "@/lib/apply-url";
+import { getSeedJobBySlug, openSeedJobs } from "@/lib/seed-jobs";
 import type { Job } from "@/types";
 import Link from "next/link";
 import { LinkifiedText } from "@/components/jobs/LinkifiedText";
@@ -21,12 +22,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const supabase = await createClient();
-  const { data: job } = await supabase
+  const { data: dbJob } = await supabase
     .from("jobs")
     .select("title, company_name, location, description, status")
     .eq("slug", slug)
     .eq("status", "published")
     .maybeSingle();
+
+  const job = dbJob || getSeedJobBySlug(slug);
 
   if (!job) {
     return { title: "Job not found" };
@@ -66,12 +69,14 @@ export default async function JobDetailPage({
   const { slug } = await params;
   const supabase = await createClient();
 
-  const { data: job } = await supabase
+  const { data: dbJob } = await supabase
     .from("jobs")
     .select("*")
     .eq("slug", slug)
     .eq("status", "published")
-    .single();
+    .maybeSingle();
+
+  const job = dbJob || getSeedJobBySlug(slug);
 
   if (!job) notFound();
 
@@ -83,14 +88,30 @@ export default async function JobDetailPage({
         ? `mailto:${typedJob.application_email}?subject=${encodeURIComponent("Application: " + typedJob.title)}`
         : null;
 
-  const { data: similar } = await supabase
+  const { data: similarDb } = await supabase
     .from("jobs")
     .select("*")
     .eq("status", "published")
-    .neq("id", typedJob.id)
+    .neq("slug", typedJob.slug)
     .or(`category.eq.${typedJob.category},region.eq.${typedJob.region}`)
     .order("posted_at", { ascending: false })
     .limit(4);
+
+  const similarSeed = openSeedJobs(new Set()).filter(
+    (j) =>
+      j.slug !== typedJob.slug &&
+      (j.category === typedJob.category || j.region === typedJob.region)
+  );
+
+  const similar = [...((similarDb || []) as Job[]), ...similarSeed]
+    .filter(
+      (j, idx, arr) => arr.findIndex((x) => x.slug === j.slug) === idx
+    )
+    .sort(
+      (a, b) =>
+        new Date(b.posted_at).getTime() - new Date(a.posted_at).getTime()
+    )
+    .slice(0, 4);
 
   const deadlineLeft = typedJob.deadline
     ? Math.ceil(
@@ -265,11 +286,11 @@ export default async function JobDetailPage({
           </a>
         </div>
 
-        {similar && similar.length > 0 && (
+        {similar.length > 0 && (
           <section>
             <h2 className="text-lg font-bold mb-4 text-gray-900 dark:text-white">Similar Jobs</h2>
             <div className="space-y-4">
-              {(similar as Job[]).map((j) => (
+              {similar.map((j) => (
                 <JobCard key={j.id} job={j} />
               ))}
             </div>

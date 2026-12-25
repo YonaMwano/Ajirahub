@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { Job } from "@/types";
+import { openSeedJobs, seedJobKey } from "@/lib/seed-jobs";
 
 // Always fetch fresh jobs (no static cache)
 export const dynamic = "force-dynamic";
@@ -95,7 +96,47 @@ export default async function HomePage({
     .eq("status", "published")
     .or(`deadline.is.null,deadline.gte.${today}`);
 
-  const typedJobs = (jobs || []) as Job[];
+  // Merge curated seed jobs (owner-approved pack) with database jobs.
+  // Dedupe by title+company against all open database jobs so a seed job
+  // never duplicates a database copy; expired seed jobs drop out by deadline.
+  const { data: existing } = await supabase
+    .from("jobs")
+    .select("title, company_name")
+    .eq("status", "published")
+    .or(`deadline.is.null,deadline.gte.${today}`)
+    .limit(5000);
+
+  const existingKeys = new Set(
+    (existing || []).map((j) => seedJobKey(j.title, j.company_name))
+  );
+  const seedOpen = openSeedJobs(existingKeys, today);
+  const seedFiltered = seedOpen.filter((job) => {
+    if (params.q) {
+      const q = params.q.toLowerCase();
+      const haystack =
+        `${job.title} ${job.company_name} ${job.location}`.toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+    if (
+      params.region &&
+      !(job.region || "").toLowerCase().includes(params.region.toLowerCase())
+    ) {
+      return false;
+    }
+    if (params.category && job.category !== params.category) return false;
+    return true;
+  });
+
+  const typedJobs = [...((jobs || []) as Job[]), ...seedFiltered]
+    .sort((a, b) => {
+      if (a.is_featured !== b.is_featured) return a.is_featured ? -1 : 1;
+      return (
+        new Date(b.posted_at).getTime() - new Date(a.posted_at).getTime()
+      );
+    })
+    .slice(0, 50);
+
+  const totalOpenJobs = (totalJobs || 0) + seedOpen.length;
 
   return (
     <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#0A0A0A] pb-20 md:pb-0">
@@ -107,7 +148,7 @@ export default async function HomePage({
             Nafasi za Kazi Tanzania – Leo
           </h1>
           <p className="mt-1.5 text-sm text-gray-500">
-            {(totalJobs || 0).toLocaleString()} open jobs • Updated daily • Dar
+            {totalOpenJobs.toLocaleString()} open jobs • Updated daily • Dar
             es Salaam, Mwanza, Arusha...
           </p>
 

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
+import { openSeedJobs } from "@/lib/seed-jobs";
 
 export const revalidate = 3600;
 
@@ -15,6 +16,7 @@ function siteUrl() {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const site = siteUrl();
   const now = new Date();
+  const today = now.toISOString().slice(0, 10);
 
   const staticEntries: MetadataRoute.Sitemap = [
     {
@@ -31,21 +33,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
+  const seedEntries: MetadataRoute.Sitemap = openSeedJobs(new Set(), today).map(
+    (job) => ({
+      url: `${site}/jobs/${job.slug}`,
+      lastModified: new Date(job.updated_at || job.posted_at),
+      changeFrequency: "daily" as const,
+      priority: 0.8,
+    })
+  );
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseKey) {
-    return staticEntries;
+    return [...staticEntries, ...seedEntries];
   }
 
   try {
     const supabase = createClient(supabaseUrl, supabaseKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-
-    const today = new Date().toISOString().slice(0, 10);
 
     const { data: jobs, error } = await supabase
       .from("jobs")
@@ -57,7 +66,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     if (error) {
       console.error("sitemap query error:", error.message);
-      return staticEntries;
+      return [...staticEntries, ...seedEntries];
     }
 
     const jobEntries: MetadataRoute.Sitemap = (jobs || [])
@@ -71,9 +80,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.8,
       }));
 
-    return [...staticEntries, ...jobEntries];
+    const dbUrls = new Set(jobEntries.map((entry) => entry.url));
+    const uniqueSeedEntries = seedEntries.filter(
+      (entry) => !dbUrls.has(entry.url)
+    );
+
+    return [...staticEntries, ...jobEntries, ...uniqueSeedEntries];
   } catch (e) {
     console.error("sitemap error:", e);
-    return staticEntries;
+    return [...staticEntries, ...seedEntries];
   }
 }
