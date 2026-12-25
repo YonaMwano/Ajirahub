@@ -46,6 +46,9 @@ function TopBarInner() {
         </form>
 
         <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold">
+          <Link href="/guides" className="text-gray-700 dark:text-gray-200 hover:text-[#00A651] transition">
+            Guides
+          </Link>
           <Link href="/cv-service" className="text-gray-700 dark:text-gray-200 hover:text-[#00A651] transition">
             CV Service
           </Link>

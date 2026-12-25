@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
 import { openSeedJobs, seedJobKey } from "@/lib/seed-jobs";
 import { categoryCounts, locationCounts } from "@/lib/taxonomy";
+import { GUIDES } from "@/lib/guides";
 import type { Job } from "@/types";
 
 export const revalidate = 3600;
@@ -44,6 +45,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: "monthly" as const,
       priority: 0.5,
+    })),
+    {
+      url: `${site}/guides`,
+      lastModified: new Date("2026-12-25"),
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
+    ...GUIDES.map((guide) => ({
+      url: `${site}/guides/${guide.slug}`,
+      lastModified: new Date(guide.datePublished),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
     })),
   ];
 

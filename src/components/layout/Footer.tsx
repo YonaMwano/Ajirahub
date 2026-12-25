@@ -29,6 +29,9 @@ export function Footer() {
             <Link href="/saved" className="text-gray-600 hover:text-[#00A651]">
               Saved
             </Link>
+            <Link href="/guides" className="text-gray-600 hover:text-[#00A651]">
+              Guides
+            </Link>
             <Link href="/cv-service" className="text-gray-600 hover:text-[#00A651]">
               CV Service
             </Link>
