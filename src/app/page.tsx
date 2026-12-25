@@ -18,6 +18,13 @@ import type { Job } from "@/types";
 import { openSeedJobs, seedJobKey } from "@/lib/seed-jobs";
 import { FunnelCtaStrip } from "@/components/funnel/Funnel";
 import { isFeaturedActive } from "@/lib/funnel";
+import {
+  categoryCounts,
+  categoryEntryBySlug,
+  locationCounts,
+  locationEntryBySlug,
+  slugify,
+} from "@/lib/taxonomy";
 import type { Metadata } from "next";
 
 // Always fetch fresh jobs (no static cache)
@@ -67,14 +74,28 @@ export async function generateMetadata({
   const parts = [params.category, params.region, params.q].filter(Boolean);
   if (parts.length === 0) return {};
   const label = parts.join(" · ");
+  // Old filter URLs canonicalise to the clean SEO pages so they never
+  // duplicate-index; free-text searches stay out of the index entirely.
+  const categoryEntry = params.category
+    ? categoryEntryBySlug(slugify(params.category))
+    : null;
+  const locationEntry = params.region
+    ? locationEntryBySlug(slugify(params.region))
+    : null;
+  const canonical = params.q
+    ? "/"
+    : categoryEntry
+      ? `/category/${categoryEntry.slug}`
+      : locationEntry
+        ? `/location/${locationEntry.slug}`
+        : `/?${new URLSearchParams(
+            Object.entries(params).filter(([, v]) => v) as [string, string][]
+          ).toString()}`;
   return {
     title: `${label} Jobs in Tanzania`,
     description: `Latest ${label} job vacancies in Tanzania on AjiraHub. Updated daily, applying is always free — never pay anyone for a job.`,
-    alternates: {
-      canonical: `/?${new URLSearchParams(
-        Object.entries(params).filter(([, v]) => v) as [string, string][]
-      ).toString()}`,
-    },
+    ...(params.q ? { robots: { index: false, follow: true } } : {}),
+    alternates: { canonical },
   };
 }
 
@@ -124,7 +145,7 @@ export default async function HomePage({
   // never duplicates a database copy; expired seed jobs drop out by deadline.
   const { data: existing } = await supabase
     .from("jobs")
-    .select("title, company_name")
+    .select("title, company_name, category, region, location, posted_at, updated_at")
     .eq("status", "published")
     .or(`deadline.is.null,deadline.gte.${today}`)
     .limit(5000);
@@ -162,6 +183,17 @@ export default async function HomePage({
     .slice(0, 50);
 
   const totalOpenJobs = (totalJobs || 0) + seedOpen.length;
+
+  // Live counts for clean category/location links (reuses the dedupe scan).
+  const allOpenForCounts = [
+    ...((existing || []) as Job[]),
+    ...seedOpen,
+  ];
+  const topCategories = categoryCounts(allOpenForCounts).slice(0, 10);
+  const topLocations = locationCounts(allOpenForCounts).slice(0, 10);
+  const locationCountBySlug = new Map(
+    locationCounts(allOpenForCounts).map((l) => [l.entry.slug, l.count])
+  );
   const isFiltered = Boolean(params.q || params.region || params.category);
   const filteredCount = isFiltered
     ? (jobs || []).length + seedFiltered.length
@@ -189,14 +221,7 @@ export default async function HomePage({
               return (
                 <Link
                   key={region}
-                  href={
-                    active
-                      ? `/?${new URLSearchParams({
-                          ...(params.q && { q: params.q }),
-                          ...(params.category && { category: params.category }),
-                        }).toString()}`
-                      : `/?${new URLSearchParams({ ...params, region }).toString()}`
-                  }
+                  href={`/location/${slugify(region)}`}
                   className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
                     active
                       ? "bg-[#00A651] text-white"
@@ -217,14 +242,11 @@ export default async function HomePage({
                 <Link
                   key={cat.name}
                   href={
-                    active
-                      ? `/?${new URLSearchParams({
+                    cat.value
+                      ? `/category/${slugify(cat.value)}`
+                      : `/?${new URLSearchParams({
                           ...(params.q && { q: params.q }),
                           ...(params.region && { region: params.region }),
-                        }).toString()}`
-                      : `/?${new URLSearchParams({
-                          ...params,
-                          category: cat.value,
                         }).toString()}`
                   }
                   className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
@@ -271,10 +293,13 @@ export default async function HomePage({
                   {REGIONS.slice(0, 6).map((r) => (
                     <Link
                       key={r}
-                      href={`/?region=${encodeURIComponent(r)}`}
+                      href={`/location/${slugify(r)}`}
                       className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-300 hover:text-[#00A651] py-1"
                     >
-                      <span>{r}</span>
+                      <span>Jobs in {r}</span>
+                      <span className="text-xs text-gray-400">
+                        {locationCountBySlug.get(slugify(r)) || 0}
+                      </span>
                     </Link>
                   ))}
                 </div>
@@ -289,6 +314,43 @@ export default async function HomePage({
             </div>
           </aside>
         </div>
+
+        <section className="mt-12 grid gap-8 sm:grid-cols-2">
+          <div>
+            <h2 className="text-base font-bold text-gray-900 dark:text-white mb-3">
+              Browse jobs by category
+            </h2>
+            <ul className="space-y-1.5 text-sm">
+              {topCategories.map(({ entry, count }) => (
+                <li key={entry.slug}>
+                  <Link
+                    href={`/category/${entry.slug}`}
+                    className="text-gray-600 dark:text-gray-300 hover:text-[#00A651]"
+                  >
+                    {entry.name} jobs in Tanzania ({count})
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-gray-900 dark:text-white mb-3">
+              Browse jobs by location
+            </h2>
+            <ul className="space-y-1.5 text-sm">
+              {topLocations.map(({ entry, count }) => (
+                <li key={entry.slug}>
+                  <Link
+                    href={`/location/${entry.slug}`}
+                    className="text-gray-600 dark:text-gray-300 hover:text-[#00A651]"
+                  >
+                    Jobs in {entry.name} ({count})
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
       </main>
 
       <Footer />

@@ -49,6 +49,58 @@ export function Footer() {
             </Link>
           </div>
         </div>
+        <div className="mt-10 grid gap-8 sm:grid-cols-2 text-sm">
+          <div>
+            <p className="font-bold text-gray-900 dark:text-white mb-3">
+              Jobs by Category
+            </p>
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              {[
+                ["Bank", "bank"],
+                ["NGO", "ngo"],
+                ["Government", "government"],
+                ["Teaching", "teaching"],
+                ["Health", "health"],
+                ["Engineering", "engineering"],
+                ["Accounting", "accounting"],
+                ["Driver", "driver"],
+              ].map(([name, slug]) => (
+                <Link
+                  key={slug}
+                  href={`/category/${slug}`}
+                  className="text-gray-600 hover:text-[#00A651]"
+                >
+                  {name} Jobs
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="font-bold text-gray-900 dark:text-white mb-3">
+              Jobs by Location
+            </p>
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              {[
+                ["Dar es Salaam", "dar-es-salaam"],
+                ["Dodoma", "dodoma"],
+                ["Arusha", "arusha"],
+                ["Mwanza", "mwanza"],
+                ["Zanzibar", "zanzibar"],
+                ["Morogoro", "morogoro"],
+                ["Mbeya", "mbeya"],
+                ["Tanga", "tanga"],
+              ].map(([name, slug]) => (
+                <Link
+                  key={slug}
+                  href={`/location/${slug}`}
+                  className="text-gray-600 hover:text-[#00A651]"
+                >
+                  Jobs in {name}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
         <p className="mt-8 text-xs text-gray-400">
           We aggregate jobs from official sources. Applying for jobs is always free — we do not charge job seekers. Never pay anyone for a job.
         </p>

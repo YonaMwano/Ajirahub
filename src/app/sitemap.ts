@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
-import { openSeedJobs } from "@/lib/seed-jobs";
+import { openSeedJobs, seedJobKey } from "@/lib/seed-jobs";
+import { categoryCounts, locationCounts } from "@/lib/taxonomy";
+import type { Job } from "@/types";
 
 export const revalidate = 3600;
 
@@ -45,14 +47,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
-  const seedEntries: MetadataRoute.Sitemap = openSeedJobs(new Set(), today).map(
-    (job) => ({
-      url: `${site}/jobs/${job.slug}`,
-      lastModified: new Date(job.updated_at || job.posted_at),
+  const seedOpen = openSeedJobs(new Set(), today);
+  const seedEntries: MetadataRoute.Sitemap = seedOpen.map((job) => ({
+    url: `${site}/jobs/${job.slug}`,
+    lastModified: new Date(job.updated_at || job.posted_at),
+    changeFrequency: "daily" as const,
+    priority: 0.8,
+  }));
+
+  // Indexable category/location pages only (>= 1 open job); lastmod is the
+  // newest job in that group, not a fake "now".
+  const taxonomyEntries = (jobs: Job[]): MetadataRoute.Sitemap => [
+    ...categoryCounts(jobs).map(({ entry, lastModified }) => ({
+      url: `${site}/category/${entry.slug}`,
+      lastModified: lastModified || now,
       changeFrequency: "daily" as const,
-      priority: 0.8,
-    })
-  );
+      priority: 0.7,
+    })),
+    ...locationCounts(jobs).map(({ entry, lastModified }) => ({
+      url: `${site}/location/${entry.slug}`,
+      lastModified: lastModified || now,
+      changeFrequency: "daily" as const,
+      priority: 0.7,
+    })),
+  ];
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey =
@@ -60,7 +78,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseKey) {
-    return [...staticEntries, ...seedEntries];
+    return [...staticEntries, ...taxonomyEntries(seedOpen), ...seedEntries];
   }
 
   try {
@@ -70,7 +88,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const { data: jobs, error } = await supabase
       .from("jobs")
-      .select("slug, updated_at, posted_at, deadline, status")
+      .select("slug, title, company_name, category, region, location, updated_at, posted_at, deadline, status")
       .eq("status", "published")
       .or(`deadline.is.null,deadline.gte.${today}`)
       .order("posted_at", { ascending: false })
@@ -78,7 +96,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     if (error) {
       console.error("sitemap query error:", error.message);
-      return [...staticEntries, ...seedEntries];
+      return [...staticEntries, ...taxonomyEntries(seedOpen), ...seedEntries];
     }
 
     const jobEntries: MetadataRoute.Sitemap = (jobs || [])
@@ -97,9 +115,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       (entry) => !dbUrls.has(entry.url)
     );
 
-    return [...staticEntries, ...jobEntries, ...uniqueSeedEntries];
+    const dbKeys = new Set(
+      (jobs || []).map((j) => seedJobKey(j.title || "", j.company_name || ""))
+    );
+    const mergedOpen = [
+      ...((jobs || []) as Job[]),
+      ...openSeedJobs(dbKeys, today),
+    ];
+
+    return [
+      ...staticEntries,
+      ...taxonomyEntries(mergedOpen),
+      ...jobEntries,
+      ...uniqueSeedEntries,
+    ];
   } catch (e) {
     console.error("sitemap error:", e);
-    return [...staticEntries, ...seedEntries];
+    return [...staticEntries, ...taxonomyEntries(seedOpen), ...seedEntries];
   }
 }

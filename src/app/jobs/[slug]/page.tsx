@@ -13,6 +13,10 @@ import type { Job } from "@/types";
 import Link from "next/link";
 import { LinkifiedText } from "@/components/jobs/LinkifiedText";
 import { CvCtaCard } from "@/components/funnel/Funnel";
+import {
+  categoryEntryForValue,
+  locationEntryForJob,
+} from "@/lib/taxonomy";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.ajirahub.online";
 
@@ -127,6 +131,9 @@ export default async function JobDetailPage({
       )
     : null;
 
+  const categoryEntry = categoryEntryForValue(typedJob.category);
+  const locationEntry = locationEntryForJob(typedJob);
+
 
   return (
     <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#0A0A0A] pb-20 md:pb-0">
@@ -160,10 +167,32 @@ export default async function JobDetailPage({
           }}
         />
         <div className="mb-8">
-          <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 mb-3">
+          <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 mb-3 flex-wrap">
             <Link href="/" className="hover:text-[#00A651]">
               Jobs
             </Link>
+            {categoryEntry && (
+              <>
+                <span>/</span>
+                <Link
+                  href={`/category/${categoryEntry.slug}`}
+                  className="hover:text-[#00A651]"
+                >
+                  {categoryEntry.name} Jobs
+                </Link>
+              </>
+            )}
+            {locationEntry && (
+              <>
+                <span>/</span>
+                <Link
+                  href={`/location/${locationEntry.slug}`}
+                  className="hover:text-[#00A651]"
+                >
+                  Jobs in {locationEntry.name}
+                </Link>
+              </>
+            )}
             <span>/</span>
             <span className="truncate">{typedJob.title}</span>
           </div>
@@ -177,10 +206,20 @@ export default async function JobDetailPage({
               <Building2 className="h-4 w-4" />
               {typedJob.company_name}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="h-4 w-4" />
-              {typedJob.location}
-            </span>
+            {locationEntry ? (
+              <Link
+                href={`/location/${locationEntry.slug}`}
+                className="inline-flex items-center gap-1.5 hover:text-[#00A651]"
+              >
+                <MapPin className="h-4 w-4" />
+                {typedJob.location}
+              </Link>
+            ) : (
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="h-4 w-4" />
+                {typedJob.location}
+              </span>
+            )}
             <span className="text-gray-400">{timeAgo(typedJob.posted_at)}</span>
           </div>
 
