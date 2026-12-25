@@ -16,6 +16,8 @@ import {
 import Link from "next/link";
 import type { Job } from "@/types";
 import { openSeedJobs, seedJobKey } from "@/lib/seed-jobs";
+import { FunnelCtaStrip } from "@/components/funnel/Funnel";
+import { isFeaturedActive } from "@/lib/funnel";
 
 // Always fetch fresh jobs (no static cache)
 export const dynamic = "force-dynamic";
@@ -129,7 +131,9 @@ export default async function HomePage({
 
   const typedJobs = [...((jobs || []) as Job[]), ...seedFiltered]
     .sort((a, b) => {
-      if (a.is_featured !== b.is_featured) return a.is_featured ? -1 : 1;
+      const aFeatured = isFeaturedActive(a);
+      const bFeatured = isFeaturedActive(b);
+      if (aFeatured !== bFeatured) return aFeatured ? -1 : 1;
       return (
         new Date(b.posted_at).getTime() - new Date(a.posted_at).getTime()
       );
@@ -209,6 +213,8 @@ export default async function HomePage({
             })}
           </div>
         </section>
+
+        <FunnelCtaStrip />
 
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="flex-1 min-w-0">

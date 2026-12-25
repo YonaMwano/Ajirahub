@@ -12,6 +12,7 @@ import { getSeedJobBySlug, openSeedJobs } from "@/lib/seed-jobs";
 import type { Job } from "@/types";
 import Link from "next/link";
 import { LinkifiedText } from "@/components/jobs/LinkifiedText";
+import { CvCtaCard } from "@/components/funnel/Funnel";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ajirahub.online";
 
@@ -258,6 +259,8 @@ export default async function JobDetailPage({
             </>
           )}
         </article>
+
+        <CvCtaCard />
 
         <div className="mb-12 flex flex-wrap gap-3">
           <span className="text-sm font-medium text-gray-500 flex items-center gap-1.5">

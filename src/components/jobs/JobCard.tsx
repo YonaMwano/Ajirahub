@@ -6,6 +6,7 @@ import { timeAgo, cn } from "@/lib/utils";
 import { isJobSaved, toggleSavedJob } from "@/lib/saved-jobs";
 import { useState, useEffect } from "react";
 import type { Job } from "@/types";
+import { isFeaturedActive } from "@/lib/funnel";
 
 export function JobCard({ job }: { job: Job }) {
   const [saved, setSaved] = useState(false);
@@ -20,6 +21,7 @@ export function JobCard({ job }: { job: Job }) {
     setSaved(toggleSavedJob(job.id));
   };
 
+  const featured = isFeaturedActive(job);
   const isNew = new Date(job.posted_at).toDateString() === new Date().toDateString();
   const companyInitial = job.company_name?.charAt(0)?.toUpperCase() || "J";
 
@@ -28,10 +30,10 @@ export function JobCard({ job }: { job: Job }) {
       href={`/jobs/${job.slug}`}
       className={cn(
         "group relative block rounded-2xl border border-[#E5E5E0] dark:border-[#2A2A2A] bg-white dark:bg-[#141414] p-5 transition-all hover:shadow-md hover:border-[#00A651]/40",
-        job.is_featured && "bg-[#FFF9DB] dark:bg-[#2A2500] border-[#FFC700]/50"
+        featured && "bg-[#FFF9DB] dark:bg-[#2A2500] border-[#FFC700]/50"
       )}
     >
-      {job.is_featured && (
+      {featured && (
         <div className="absolute -top-px left-4 right-4 flex justify-center">
           <span className="inline-flex items-center gap-1 rounded-b-md bg-[#FFC700] px-3 py-0.5 text-xs font-bold text-black">
             <Star className="h-3 w-3 fill-current" />
@@ -40,11 +42,11 @@ export function JobCard({ job }: { job: Job }) {
         </div>
       )}
 
-      {isNew && !job.is_featured && (
+      {isNew && !featured && (
         <div className="absolute left-0 top-4 bottom-4 w-1 rounded-full bg-[#00A651]" />
       )}
 
-      <div className={cn("flex gap-4", job.is_featured && "pt-4")}>
+      <div className={cn("flex gap-4", featured && "pt-4")}>
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#00A651]/10 text-[#00A651] font-bold text-lg">
           {companyInitial}
         </div>

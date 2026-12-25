@@ -1,6 +1,5 @@
 import Link from "next/link";
-
-const WHATSAPP = "255768942522";
+import { WHATSAPP } from "@/lib/funnel";
 
 export function Footer() {
   return (
@@ -30,10 +29,16 @@ export function Footer() {
             <Link href="/saved" className="text-gray-600 hover:text-[#00A651]">
               Saved
             </Link>
+            <Link href="/cv-service" className="text-gray-600 hover:text-[#00A651]">
+              CV Service
+            </Link>
+            <Link href="/for-employers" className="text-gray-600 hover:text-[#00A651]">
+              For Employers
+            </Link>
           </div>
         </div>
         <p className="mt-8 text-xs text-gray-400">
-          We aggregate jobs from official sources. We do not charge job seekers.
+          We aggregate jobs from official sources. Applying for jobs is always free — we do not charge job seekers. Never pay anyone for a job.
         </p>
       </div>
     </footer>

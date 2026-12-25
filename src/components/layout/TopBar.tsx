@@ -5,8 +5,7 @@ import { Search, MessageCircle } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, Suspense } from "react";
-
-const WHATSAPP = "255768942522";
+import { WHATSAPP } from "@/lib/funnel";
 
 function TopBarInner() {
   const router = useRouter();
@@ -45,6 +44,15 @@ function TopBarInner() {
             />
           </div>
         </form>
+
+        <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold">
+          <Link href="/cv-service" className="text-gray-700 dark:text-gray-200 hover:text-[#00A651] transition">
+            CV Service
+          </Link>
+          <Link href="/for-employers" className="text-gray-700 dark:text-gray-200 hover:text-[#00A651] transition">
+            For Employers
+          </Link>
+        </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
           <a
