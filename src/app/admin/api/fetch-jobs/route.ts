@@ -12,7 +12,6 @@ import {
 import { runScrapeMethod } from "@/lib/fetchers/scrape";
 import { runRssMethod } from "@/lib/fetchers/rss";
 import { runManualMethod } from "@/lib/fetchers/manual";
-import { runAiGenerateMethod } from "@/lib/fetchers/ai-generate";
 
 function normalizeJobs(jobs: any[]) {
   const today = new Date().toISOString().slice(0, 10);
@@ -202,8 +201,7 @@ export async function POST(req: NextRequest) {
   const method = (body.method || "scrape") as
     | "scrape"
     | "rss"
-    | "manual"
-    | "ai";
+    | "manual";
 
   const supabase = createServiceClient();
   const { data: log } = await supabase
@@ -225,12 +223,10 @@ export async function POST(req: NextRequest) {
         url: body.url,
       });
     } else {
-      const { data: settings } = await supabase
-        .from("settings")
-        .select("ai_prompt")
-        .eq("id", 1)
-        .single();
-      rawJobs = await runAiGenerateMethod(settings?.ai_prompt);
+      return NextResponse.json(
+        { error: "Unknown fetch method. AI-generated vacancies are not allowed on AjiraHub." },
+        { status: 400 }
+      );
     }
 
     const cleaned = normalizeJobs(rawJobs);

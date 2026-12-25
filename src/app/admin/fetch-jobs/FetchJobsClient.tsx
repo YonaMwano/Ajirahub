@@ -9,7 +9,6 @@ import {
   Globe,
   Rss,
   FileInput,
-  Sparkles,
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -23,7 +22,7 @@ interface FetchLog {
   jobs_duplicates: number;
 }
 
-type Method = "scrape" | "rss" | "manual" | "ai";
+type Method = "scrape" | "rss" | "manual";
 
 const METHODS: {
   id: Method;
@@ -48,12 +47,6 @@ const METHODS: {
     title: "Paste vacancy",
     desc: "Paste job text or URL. AI polishes into a long professional post. You control the link.",
     icon: <FileInput className="h-5 w-5" />,
-  },
-  {
-    id: "ai",
-    title: "AI generate",
-    desc: "Generate realistic Tanzania jobs with long Mitihani-style descriptions (fallback when sites fail).",
-    icon: <Sparkles className="h-5 w-5" />,
   },
 ];
 
@@ -80,7 +73,6 @@ export function FetchJobsClient({ lastLog }: { lastLog: FetchLog | null }) {
       if (method === "scrape") add("Reading Mitihani + Necta pages...");
       if (method === "rss") add("Loading RSS feeds...");
       if (method === "manual") add("Polishing your vacancy with AI...");
-      if (method === "ai") add("Generating long professional vacancies...");
 
       const res = await fetch("/admin/api/fetch-jobs", {
         method: "POST",

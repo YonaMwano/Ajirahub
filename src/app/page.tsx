@@ -18,6 +18,7 @@ import type { Job } from "@/types";
 import { openSeedJobs, seedJobKey } from "@/lib/seed-jobs";
 import { FunnelCtaStrip } from "@/components/funnel/Funnel";
 import { isFeaturedActive } from "@/lib/funnel";
+import type { Metadata } from "next";
 
 // Always fetch fresh jobs (no static cache)
 export const dynamic = "force-dynamic";
@@ -55,6 +56,26 @@ interface SearchParams {
   q?: string;
   region?: string;
   category?: string;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  const parts = [params.category, params.region, params.q].filter(Boolean);
+  if (parts.length === 0) return {};
+  const label = parts.join(" · ");
+  return {
+    title: `${label} Jobs in Tanzania`,
+    description: `Latest ${label} job vacancies in Tanzania on AjiraHub. Updated daily, applying is always free — never pay anyone for a job.`,
+    alternates: {
+      canonical: `/?${new URLSearchParams(
+        Object.entries(params).filter(([, v]) => v) as [string, string][]
+      ).toString()}`,
+    },
+  };
 }
 
 export default async function HomePage({
@@ -141,6 +162,10 @@ export default async function HomePage({
     .slice(0, 50);
 
   const totalOpenJobs = (totalJobs || 0) + seedOpen.length;
+  const isFiltered = Boolean(params.q || params.region || params.category);
+  const filteredCount = isFiltered
+    ? (jobs || []).length + seedFiltered.length
+    : totalOpenJobs;
 
   return (
     <div className="min-h-screen bg-[#FAFAF8] dark:bg-[#0A0A0A] pb-20 md:pb-0">
@@ -152,8 +177,10 @@ export default async function HomePage({
             Nafasi za Kazi Tanzania – Leo
           </h1>
           <p className="mt-1.5 text-sm text-gray-500">
-            {totalOpenJobs.toLocaleString()} open jobs • Updated daily • Dar
-            es Salaam, Mwanza, Arusha...
+            {isFiltered
+              ? `${filteredCount.toLocaleString()} open jobs matching your filters`
+              : `${totalOpenJobs.toLocaleString()} open jobs`}{" "}
+            • Updated daily • Dar es Salaam, Mwanza, Arusha...
           </p>
 
           <div className="mt-4 flex gap-2 overflow-x-auto pb-2 scrollbar-hide">

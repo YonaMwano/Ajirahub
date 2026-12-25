@@ -14,7 +14,7 @@ import Link from "next/link";
 import { LinkifiedText } from "@/components/jobs/LinkifiedText";
 import { CvCtaCard } from "@/components/funnel/Funnel";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://ajirahub.online";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.ajirahub.online";
 
 export async function generateMetadata({
   params,
@@ -25,7 +25,7 @@ export async function generateMetadata({
   const supabase = await createClient();
   const { data: dbJob } = await supabase
     .from("jobs")
-    .select("title, company_name, location, description, status")
+    .select("title, company_name, location, description, status, deadline")
     .eq("slug", slug)
     .eq("status", "published")
     .maybeSingle();
@@ -42,8 +42,14 @@ export async function generateMetadata({
     .trim()
     .slice(0, 155);
 
+  const expired =
+    "deadline" in job &&
+    job.deadline &&
+    String(job.deadline).slice(0, 10) < new Date().toISOString().slice(0, 10);
+
   return {
     title,
+    ...(expired ? { robots: { index: false, follow: true } } : {}),
     description: description || `${job.title} – ${job.location}, Tanzania`,
     alternates: { canonical: `/jobs/${slug}` },
     openGraph: {
@@ -259,6 +265,14 @@ export default async function JobDetailPage({
             </>
           )}
         </article>
+
+        <div className="mb-8 rounded-2xl border border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/30 p-5 text-sm leading-relaxed text-amber-900 dark:text-amber-200">
+          <strong>Applying is always free.</strong> Never pay anyone for a
+          job, an interview, or a promise of employment — AjiraHub never
+          charges job seekers. Apply only through the official employer or
+          source link/email on this page, and check the deadline before
+          applying.
+        </div>
 
         <CvCtaCard />
 

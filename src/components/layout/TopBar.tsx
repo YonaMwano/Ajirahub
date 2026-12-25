@@ -75,6 +75,19 @@ function TopBarInner() {
           </a>
         </div>
       </div>
+      <form onSubmit={handleSearch} className="px-4 pb-3 md:hidden">
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search job, company, location..."
+            aria-label="Search jobs"
+            className="w-full rounded-full border border-[#E5E5E0] bg-[#FAFAF8] py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[#00A651] focus:ring-2 focus:ring-[#00A651]/20 dark:border-[#2A2A2A] dark:bg-[#141414] dark:text-white"
+          />
+        </div>
+      </form>
     </header>
   );
 }

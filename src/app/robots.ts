@@ -4,7 +4,7 @@ function siteUrl() {
   const raw =
     process.env.NEXT_PUBLIC_SITE_URL ||
     process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-    "https://ajirahub.online";
+    "https://www.ajirahub.online";
   const withProtocol = raw.startsWith("http") ? raw : `https://${raw}`;
   return withProtocol.replace(/\/$/, "");
 }
@@ -16,7 +16,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin/", "/admin"],
+      disallow: ["/admin/", "/admin", "/saved", "/api/"],
     },
     sitemap: `${site}/sitemap.xml`,
     host: site,

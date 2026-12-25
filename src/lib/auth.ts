@@ -2,9 +2,13 @@ import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || "ajirahub-super-secret-change-me-in-production-32chars"
-);
+function jwtSecret(): Uint8Array {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error("JWT_SECRET is not set (or too short); refusing to sign/verify admin tokens");
+  }
+  return new TextEncoder().encode(secret);
+}
 
 export async function hashPassword(password: string) {
   return bcrypt.hash(password, 12);
@@ -24,12 +28,12 @@ export async function createAdminToken(payload: {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(JWT_SECRET);
+    .sign(jwtSecret());
 }
 
 export async function verifyAdminToken(token: string) {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, jwtSecret());
     return payload as {
       id: string;
       email: string;

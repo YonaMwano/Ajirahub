@@ -8,7 +8,7 @@ function siteUrl() {
   const raw =
     process.env.NEXT_PUBLIC_SITE_URL ||
     process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-    "https://ajirahub.online";
+    "https://www.ajirahub.online";
   const withProtocol = raw.startsWith("http") ? raw : `https://${raw}`;
   return withProtocol.replace(/\/$/, "");
 }
@@ -37,12 +37,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.7,
     },
-    {
-      url: `${site}/saved`,
+    ...["/about", "/contact", "/privacy", "/terms"].map((path) => ({
+      url: `${site}${path}`,
       lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.3,
-    },
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    })),
   ];
 
   const seedEntries: MetadataRoute.Sitemap = openSeedJobs(new Set(), today).map(

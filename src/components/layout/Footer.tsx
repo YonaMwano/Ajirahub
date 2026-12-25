@@ -35,6 +35,18 @@ export function Footer() {
             <Link href="/for-employers" className="text-gray-600 hover:text-[#00A651]">
               For Employers
             </Link>
+            <Link href="/about" className="text-gray-600 hover:text-[#00A651]">
+              About
+            </Link>
+            <Link href="/contact" className="text-gray-600 hover:text-[#00A651]">
+              Contact
+            </Link>
+            <Link href="/privacy" className="text-gray-600 hover:text-[#00A651]">
+              Privacy
+            </Link>
+            <Link href="/terms" className="text-gray-600 hover:text-[#00A651]">
+              Terms
+            </Link>
           </div>
         </div>
         <p className="mt-8 text-xs text-gray-400">
