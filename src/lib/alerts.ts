@@ -16,10 +16,10 @@ export const WHATSAPP_CHANNEL_URL: string =
   "https://whatsapp.com/channel/0029Vb942YSIyPtVgcAiUn3o";
 
 export const TELEGRAM_CHANNEL_URL: string =
-  process.env.NEXT_PUBLIC_TELEGRAM_CHANNEL_URL || "";
+  process.env.NEXT_PUBLIC_TELEGRAM_CHANNEL_URL || "https://t.me/ajirahub";
 
 export const WHATSAPP_CHANNEL_NAME = "Ajira Tanzania";
-export const TELEGRAM_CHANNEL_NAME = "AjiraHub | Ajira za Leo Tanzania";
+export const TELEGRAM_CHANNEL_NAME = "AjiraHub";
 
 export const alertsConfigured = {
   whatsapp: WHATSAPP_CHANNEL_URL.startsWith("https://"),
