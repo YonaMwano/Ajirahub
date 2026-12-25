@@ -25,6 +25,7 @@ import {
   locationEntryBySlug,
   slugify,
 } from "@/lib/taxonomy";
+import { LANDING_PAGES, companyCounts } from "@/lib/landing";
 import type { Metadata } from "next";
 
 // Always fetch fresh jobs (no static cache)
@@ -191,6 +192,7 @@ export default async function HomePage({
   ];
   const topCategories = categoryCounts(allOpenForCounts).slice(0, 10);
   const topLocations = locationCounts(allOpenForCounts).slice(0, 10);
+  const topCompanies = companyCounts(allOpenForCounts as Job[]).slice(0, 6);
   const locationCountBySlug = new Map(
     locationCounts(allOpenForCounts).map((l) => [l.entry.slug, l.count])
   );
@@ -261,6 +263,21 @@ export default async function HomePage({
               );
             })}
           </div>
+
+          <nav
+            aria-label="Popular job searches"
+            className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-hide"
+          >
+            {LANDING_PAGES.map((page) => (
+              <Link
+                key={page.key}
+                href={page.path}
+                className="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition bg-[#00A651]/10 text-[#008C44] dark:text-[#00A651] hover:bg-[#00A651] hover:text-white"
+              >
+                {page.linkLabel}
+              </Link>
+            ))}
+          </nav>
         </section>
 
         <FunnelCtaStrip />
@@ -307,15 +324,24 @@ export default async function HomePage({
 
               <div className="rounded-2xl border border-[#E5E5E0] dark:border-[#2A2A2A] bg-white dark:bg-[#141414] p-5">
                 <h3 className="font-bold text-sm mb-3">Top Companies Hiring</h3>
-                <p className="text-xs text-gray-500">
-                  Companies appear here after jobs are fetched.
-                </p>
+                <div className="space-y-1.5">
+                  {topCompanies.map((company) => (
+                    <Link
+                      key={company.slug}
+                      href={`/company/${company.slug}`}
+                      className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-300 hover:text-[#00A651] py-1"
+                    >
+                      <span>{company.name} jobs</span>
+                      <span className="text-xs text-gray-400">{company.count}</span>
+                    </Link>
+                  ))}
+                </div>
               </div>
             </div>
           </aside>
         </div>
 
-        <section className="mt-12 grid gap-8 sm:grid-cols-2">
+        <section className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <h2 className="text-base font-bold text-gray-900 dark:text-white mb-3">
               Browse jobs by category
@@ -345,6 +371,40 @@ export default async function HomePage({
                     className="text-gray-600 dark:text-gray-300 hover:text-[#00A651]"
                   >
                     Jobs in {entry.name} ({count})
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-gray-900 dark:text-white mb-3">
+              Popular job searches
+            </h2>
+            <ul className="space-y-1.5 text-sm">
+              {LANDING_PAGES.map((page) => (
+                <li key={page.key}>
+                  <Link
+                    href={page.path}
+                    className="text-gray-600 dark:text-gray-300 hover:text-[#00A651]"
+                  >
+                    {page.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-gray-900 dark:text-white mb-3">
+              Companies hiring
+            </h2>
+            <ul className="space-y-1.5 text-sm">
+              {topCompanies.map((company) => (
+                <li key={company.slug}>
+                  <Link
+                    href={`/company/${company.slug}`}
+                    className="text-gray-600 dark:text-gray-300 hover:text-[#00A651]"
+                  >
+                    {company.name} jobs ({company.count})
                   </Link>
                 </li>
               ))}

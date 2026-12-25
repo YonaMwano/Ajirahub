@@ -17,6 +17,7 @@ import {
   categoryEntryForValue,
   locationEntryForJob,
 } from "@/lib/taxonomy";
+import { companyForName } from "@/lib/landing";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.ajirahub.online";
 
@@ -133,6 +134,7 @@ export default async function JobDetailPage({
 
   const categoryEntry = categoryEntryForValue(typedJob.category);
   const locationEntry = locationEntryForJob(typedJob);
+  const companyEntry = companyForName(typedJob.company_name);
 
 
   return (
@@ -202,10 +204,20 @@ export default async function JobDetailPage({
           </h1>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-700 dark:text-gray-300">
-            <span className="inline-flex items-center gap-1.5 font-medium text-gray-900 dark:text-gray-100">
-              <Building2 className="h-4 w-4" />
-              {typedJob.company_name}
-            </span>
+            {companyEntry ? (
+              <Link
+                href={`/company/${companyEntry.slug}`}
+                className="inline-flex items-center gap-1.5 font-medium text-gray-900 dark:text-gray-100 hover:text-[#00A651]"
+              >
+                <Building2 className="h-4 w-4" />
+                {typedJob.company_name}
+              </Link>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 font-medium text-gray-900 dark:text-gray-100">
+                <Building2 className="h-4 w-4" />
+                {typedJob.company_name}
+              </span>
+            )}
             {locationEntry ? (
               <Link
                 href={`/location/${locationEntry.slug}`}

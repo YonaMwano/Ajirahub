@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
 import { openSeedJobs, seedJobKey } from "@/lib/seed-jobs";
 import { categoryCounts, locationCounts } from "@/lib/taxonomy";
+import { LANDING_PAGES, companyCounts, landingJobs } from "@/lib/landing";
 import { GUIDES } from "@/lib/guides";
 import type { Job } from "@/types";
 
@@ -68,8 +69,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  // Indexable category/location pages only (>= 1 open job); lastmod is the
-  // newest job in that group, not a fake "now".
+  // Indexable category/location/keyword/company pages only (>= 1 open job);
+  // lastmod is the newest job in that group, not a fake "now".
   const taxonomyEntries = (jobs: Job[]): MetadataRoute.Sitemap => [
     ...categoryCounts(jobs).map(({ entry, lastModified }) => ({
       url: `${site}/category/${entry.slug}`,
@@ -82,6 +83,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: lastModified || now,
       changeFrequency: "daily" as const,
       priority: 0.7,
+    })),
+    // Keyword landing pages with at least one matching open job.
+    ...LANDING_PAGES.flatMap((page) => {
+      const { jobs: pageJobs } = landingJobs(page.key, jobs);
+      if (pageJobs.length === 0) return [];
+      const lastModified = pageJobs.reduce<Date | null>((latest, job) => {
+        const when = new Date(job.updated_at || job.posted_at);
+        return !latest || when > latest ? when : latest;
+      }, null);
+      return [
+        {
+          url: `${site}${page.path}`,
+          lastModified: lastModified || now,
+          changeFrequency: "daily" as const,
+          priority: 0.8,
+        },
+      ];
+    }),
+    // Company pages for employers with at least one open job.
+    ...companyCounts(jobs).map((company) => ({
+      url: `${site}/company/${company.slug}`,
+      lastModified: company.lastModified || now,
+      changeFrequency: "daily" as const,
+      priority: 0.6,
     })),
   ];
 

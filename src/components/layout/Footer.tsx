@@ -52,7 +52,7 @@ export function Footer() {
             </Link>
           </div>
         </div>
-        <div className="mt-10 grid gap-8 sm:grid-cols-2 text-sm">
+        <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3 text-sm">
           <div>
             <p className="font-bold text-gray-900 dark:text-white mb-3">
               Jobs by Category
@@ -99,6 +99,29 @@ export function Footer() {
                   className="text-gray-600 hover:text-[#00A651]"
                 >
                   Jobs in {name}
+                </Link>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="font-bold text-gray-900 dark:text-white mb-3">
+              Popular Job Searches
+            </p>
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              {[
+                ["Nafasi za Kazi", "/nafasi-za-kazi"],
+                ["Ajira za Leo", "/ajira-za-leo"],
+                ["Jobs in Tanzania", "/jobs-in-tanzania"],
+                ["Ajira za Serikali", "/ajira-za-serikali"],
+                ["Internships", "/internships-in-tanzania"],
+                ["Closing Soon", "/closing-soon"],
+              ].map(([name, href]) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="text-gray-600 hover:text-[#00A651]"
+                >
+                  {name}
                 </Link>
               ))}
             </div>

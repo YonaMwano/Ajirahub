@@ -249,6 +249,24 @@ export async function TaxonomyPage({
         </section>
 
         <section className="mt-10 rounded-2xl border border-[#E5E5E0] dark:border-[#2A2A2A] bg-white dark:bg-[#141414] p-5 text-sm text-gray-600 dark:text-gray-300">
+          <p className="mb-3">
+            Popular searches:{" "}
+            <Link href="/nafasi-za-kazi" className="font-semibold text-[#00A651] hover:underline">
+              Nafasi za Kazi
+            </Link>
+            {" · "}
+            <Link href="/ajira-za-leo" className="font-semibold text-[#00A651] hover:underline">
+              Ajira za Leo
+            </Link>
+            {" · "}
+            <Link href="/ajira-za-serikali" className="font-semibold text-[#00A651] hover:underline">
+              Ajira za Serikali
+            </Link>
+            {" · "}
+            <Link href="/closing-soon" className="font-semibold text-[#00A651] hover:underline">
+              Closing Soon
+            </Link>
+          </p>
           <p>
             Want a stronger application? See our{" "}
             <Link href="/cv-service" className="font-semibold text-[#00A651] hover:underline">
