@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { TopBar } from "@/components/layout/TopBar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
+import { AlertsCta } from "@/components/alerts/AlertsCta";
 import { JobCard } from "@/components/jobs/JobCard";
 import {
   MapPin,
@@ -340,6 +341,8 @@ export default async function HomePage({
             </div>
           </aside>
         </div>
+
+        <AlertsCta className="mt-12" />
 
         <section className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { TopBar } from "@/components/layout/TopBar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
+import { AlertsCta } from "@/components/alerts/AlertsCta";
 import { JobCard } from "@/components/jobs/JobCard";
 import { MapPin, Clock, Building2, ExternalLink, Share2 } from "lucide-react";
 import { timeAgo, arrangeJobText } from "@/lib/utils";
@@ -326,6 +327,8 @@ export default async function JobDetailPage({
         </div>
 
         <CvCtaCard />
+
+        <AlertsCta className="mb-8" />
 
         <div className="mb-12 flex flex-wrap gap-3">
           <span className="text-sm font-medium text-gray-500 flex items-center gap-1.5">
