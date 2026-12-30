@@ -27,6 +27,7 @@ import {
   slugify,
 } from "@/lib/taxonomy";
 import { LANDING_PAGES, companyCounts } from "@/lib/landing";
+import { fetchOpenJobs } from "@/lib/open-jobs";
 import type { Metadata } from "next";
 
 // Always fetch fresh jobs (no static cache)
@@ -74,7 +75,29 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const params = await searchParams;
   const parts = [params.category, params.region, params.q].filter(Boolean);
-  if (parts.length === 0) return {};
+  if (parts.length === 0) {
+    const count = (await fetchOpenJobs()).length;
+    const description = `Ajira Tanzania: ${count} nafasi za kazi zilizo wazi leo. Ajira mpya na ajira za leo Dar es Salaam, Arusha, Mwanza, Dodoma na mikoani, pamoja na tarehe za mwisho na jinsi ya kuomba. Kuomba ni bure.`;
+    return {
+      title: { absolute: "Ajira Tanzania – Nafasi za Kazi Leo | AjiraHub" },
+      description,
+      alternates: { canonical: "/" },
+      openGraph: {
+        title: "Ajira Tanzania – Nafasi za Kazi Leo | AjiraHub",
+        description,
+        url: "https://www.ajirahub.online",
+        type: "website",
+        siteName: "AjiraHub",
+        images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Ajira Tanzania – Nafasi za Kazi" }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: "Ajira Tanzania – Nafasi za Kazi Leo | AjiraHub",
+        description,
+        images: ["/opengraph-image"],
+      },
+    };
+  }
   const label = parts.join(" · ");
   // Old filter URLs canonicalise to the clean SEO pages so they never
   // duplicate-index; free-text searches stay out of the index entirely.
@@ -209,14 +232,44 @@ export default async function HomePage({
       <main className="mx-auto max-w-7xl px-4 pt-6">
         <section className="mb-6">
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[#0A0A0A] dark:text-white">
-            Nafasi za Kazi Tanzania – Leo
+            Ajira Tanzania – Nafasi za Kazi Leo
           </h1>
           <p className="mt-1.5 text-sm text-gray-500">
             {isFiltered
               ? `${filteredCount.toLocaleString()} open jobs matching your filters`
               : `${totalOpenJobs.toLocaleString()} open jobs`}{" "}
-            • Updated daily • Dar es Salaam, Mwanza, Arusha...
+            • Updated{" "}
+            {new Date().toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+              timeZone: "Africa/Dar_es_Salaam",
+            })}{" "}
+            • Dar es Salaam, Mwanza, Arusha...
           </p>
+          {!isFiltered && (
+            <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-gray-700 dark:text-gray-300">
+              AjiraHub ni ukuta wa ajira Tanzania unaosasishwa kila siku:{" "}
+              <Link href="/ajira-mpya" className="font-semibold text-[#00A651] hover:underline">
+                ajira mpya
+              </Link>{" "}
+              zilizoongezwa hivi karibuni,{" "}
+              <Link href="/ajira-za-leo" className="font-semibold text-[#00A651] hover:underline">
+                ajira za leo
+              </Link>{" "}
+              zinazofungwa hivi karibuni, na{" "}
+              <Link href="/nafasi-za-kazi" className="font-semibold text-[#00A651] hover:underline">
+                nafasi zote za kazi
+              </Link>{" "}
+              kutoka benki, NGO, serikali, afya, elimu na{" "}
+              <Link href="/category/it" className="font-semibold text-[#00A651] hover:underline">
+                IT jobs in Tanzania
+              </Link>
+              . Kila tangazo linaonyesha mwajiri, mahali, tarehe ya mwisho na njia
+              rasmi ya kuomba. Kuomba kazi ni bure kabisa, usilipe mtu yeyote kwa
+              kazi au usaili.
+            </p>
+          )}
 
           <div className="mt-4 flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
             {REGIONS.map((region) => {

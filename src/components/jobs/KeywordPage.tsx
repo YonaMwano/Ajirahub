@@ -6,6 +6,7 @@ import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { JobCard } from "@/components/jobs/JobCard";
 import { FunnelCtaStrip } from "@/components/funnel/Funnel";
+import { AlertsCta } from "@/components/alerts/AlertsCta";
 import { fetchOpenJobs } from "@/lib/open-jobs";
 import { categoryCounts, locationCounts } from "@/lib/taxonomy";
 import {
@@ -286,7 +287,14 @@ export async function KeywordLandingPage({ landingKey }: { landingKey: LandingKe
         </h1>
         <p className="mt-1.5 text-sm text-gray-500">
           {jobs.length.toLocaleString()} open job{jobs.length === 1 ? "" : "s"} •
-          Updated daily • Applying is always free
+          Updated{" "}
+          {new Date().toLocaleDateString("en-GB", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "Africa/Dar_es_Salaam",
+          })}{" "}
+          • Applying is always free
         </p>
 
         <div className="mt-4 space-y-3 text-[15px] leading-relaxed text-gray-700 dark:text-gray-300">
@@ -295,6 +303,8 @@ export async function KeywordLandingPage({ landingKey }: { landingKey: LandingKe
           ))}
           <p lang="sw">{config.introSw}</p>
         </div>
+
+        <AlertsCta className="mt-6" />
 
         <div className="mt-6">
           <FunnelCtaStrip />

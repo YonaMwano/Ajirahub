@@ -12,6 +12,7 @@ import { slugify } from "@/lib/taxonomy";
  */
 
 export type LandingKey =
+  | "ajira-mpya"
   | "nafasi-za-kazi"
   | "ajira-za-leo"
   | "jobs-in-tanzania"
@@ -47,10 +48,49 @@ const NEVER_PAY_SW =
 
 export const LANDING_PAGES: LandingConfig[] = [
   {
+    key: "ajira-mpya",
+    path: "/ajira-mpya",
+    title: "Ajira Mpya Tanzania – New Jobs Added",
+    h1: "Ajira Mpya Tanzania – Newest Jobs Just Added",
+    linkLabel: "Ajira Mpya",
+    meta: (n) =>
+      `Ajira mpya Tanzania: the ${n} newest job vacancies just added on AjiraHub — bank, NGO, government, health and IT jobs with deadlines and official apply links. Kuomba ni bure.`,
+    introEn: [
+      "Ajira mpya means new jobs — and this page is exactly that: the most recently added vacancies on AjiraHub, newest first, refreshed every day as fresh employer adverts are verified and published. If you checked yesterday, start here: anything above the jobs you already saw is new since your last visit, from banks and NGOs to government institutions, hospitals, schools and technology companies across Tanzania.",
+      "New listings are where your chances are best. Early applicants are read first, and some employers close a vacancy once enough strong applications arrive, even before the printed deadline. Open a listing to see the employer, location, requirements and closing date, then apply through the official link or email shown. To never miss a new batch, join the free WhatsApp or Telegram alerts and the newest jobs will reach you every morning.",
+      `Every vacancy here is still open — expired jobs drop off automatically — and each summary is written in our own words from the official advert. ${NEVER_PAY}`,
+    ],
+    introSw: `Ajira mpya Tanzania: ukuta huu unaonyesha nafasi mpya zaidi zilizoongezwa AjiraHub, mpya kabisa kwanza, zikisasishwa kila siku. Ukitembelea kila siku, anza hapa kuona kilichoongezwa tangu jana — benki, NGO, serikali, afya, elimu na teknolojia, Dar es Salaam na mikoani. Jiunge na arifa za bure za WhatsApp au Telegram ili ajira mpya zikufikie kila asubuhi. ${NEVER_PAY_SW}`,
+    faqs: [
+      {
+        q: "Ajira mpya huongezwa lini AjiraHub?",
+        a: "Nafasi mpya zilizohakikiwa huongezwa kila siku. Ukuta huu huonyesha ajira mpya zaidi kwanza, kwa hiyo kazi zilizo juu ndizo zilizoongezwa mwisho.",
+      },
+      {
+        q: "What is the difference between ajira mpya and ajira za leo?",
+        a: "Ajira mpya (this page) lists the newest vacancies added to AjiraHub, newest first. Ajira za leo focuses on jobs added in the last few days plus vacancies closing soon, so you can act on today's deadlines.",
+      },
+      {
+        q: "How can I get new jobs every day without checking the site?",
+        a: "Join the free Ajira Tanzania WhatsApp Channel or Telegram channel from our alerts page. A short digest of the newest jobs is prepared every morning with links back to the full listings.",
+      },
+      {
+        q: "Je, kuomba ajira mpya kunalipiwa?",
+        a: "Hapana, kuomba kazi ni bure kabisa. Usilipe mtu yeyote kwa kazi au usaili — omba kupitia njia rasmi ya mwajiri iliyo kwenye tangazo.",
+      },
+    ],
+    guideLinks: [
+      { href: "/alerts", label: "Pata ajira mpya kila siku — WhatsApp/Telegram alerts" },
+      { href: "/ajira-za-leo", label: "Ajira za leo (today's jobs + closing soon)" },
+      { href: "/guides/how-to-write-a-cv-in-tanzania", label: "How to write a CV in Tanzania" },
+    ],
+    emptyText: "No new jobs right now. New vacancies are added daily — check back soon.",
+  },
+  {
     key: "nafasi-za-kazi",
     path: "/nafasi-za-kazi",
-    title: "Nafasi za Kazi Tanzania",
-    h1: "Nafasi za Kazi Tanzania",
+    title: "Nafasi za Kazi Tanzania Leo",
+    h1: "Nafasi za Kazi Tanzania – Leo",
     linkLabel: "Nafasi za Kazi",
     meta: (n) =>
       `Nafasi za kazi ${n} zilizo wazi Tanzania leo — benki, NGO, serikali, afya, uhandisi na zaidi, pamoja na tarehe za mwisho na jinsi ya kuomba. Kuomba ni bure.`,
@@ -83,8 +123,8 @@ export const LANDING_PAGES: LandingConfig[] = [
   {
     key: "ajira-za-leo",
     path: "/ajira-za-leo",
-    title: "Ajira za Leo Tanzania",
-    h1: "Ajira za Leo Tanzania – New Jobs Today",
+    title: "Ajira Leo Tanzania – Ajira za Leo",
+    h1: "Ajira Leo Tanzania – Ajira za Leo",
     linkLabel: "Ajira za Leo",
     meta: (n) =>
       `Ajira za leo Tanzania: ${n} new job vacancies added in the last few days with deadlines and official apply links, plus jobs closing soon. Applying is always free.`,
@@ -315,6 +355,8 @@ export function landingJobs(
 ): { jobs: Job[]; secondary: Job[] } {
   const newest = [...allJobs].sort(byNewest);
   switch (key) {
+    case "ajira-mpya":
+      return { jobs: newest.slice(0, 30), secondary: [] };
     case "nafasi-za-kazi":
     case "jobs-in-tanzania":
       return { jobs: newest, secondary: [] };

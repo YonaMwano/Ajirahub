@@ -218,6 +218,24 @@ export default async function GuidePage({
                 </Link>
               ))}
             </div>
+            <p className="mt-4 text-sm text-gray-600 dark:text-gray-300">
+              Find work now:{" "}
+              <Link href="/ajira-mpya" className="font-semibold text-[#00A651] hover:underline">
+                Ajira Mpya
+              </Link>
+              {" · "}
+              <Link href="/ajira-za-leo" className="font-semibold text-[#00A651] hover:underline">
+                Ajira za Leo
+              </Link>
+              {" · "}
+              <Link href="/nafasi-za-kazi" className="font-semibold text-[#00A651] hover:underline">
+                Nafasi za Kazi Tanzania
+              </Link>
+              {" · "}
+              <Link href="/category/it" className="font-semibold text-[#00A651] hover:underline">
+                IT Jobs in Tanzania
+              </Link>
+            </p>
             <p className="mt-4 text-sm text-gray-500">
               Applying for jobs on AjiraHub is always free. Never pay anyone
               for a job, an interview, or a promise of employment.

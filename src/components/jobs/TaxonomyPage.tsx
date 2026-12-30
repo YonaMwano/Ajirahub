@@ -6,6 +6,7 @@ import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { JobCard } from "@/components/jobs/JobCard";
 import { FunnelCtaStrip } from "@/components/funnel/Funnel";
+import { AlertsCta } from "@/components/alerts/AlertsCta";
 import { fetchOpenJobs } from "@/lib/open-jobs";
 import {
   categoryCounts,
@@ -120,6 +121,33 @@ export async function TaxonomyPage({
     .filter((l) => !(kind === "location" && l.entry.slug === entry.slug))
     .slice(0, 8);
 
+  const faqs =
+    kind === "category" && entry.slug === "it"
+      ? [
+          {
+            q: "Where can I find IT jobs in Tanzania?",
+            a: "This page lists the IT vacancies currently open on AjiraHub, updated daily: software development, systems and network support, data, cybersecurity and ICT officer roles, mostly in Dar es Salaam with Dodoma, Arusha, Mwanza and remote positions. Each listing shows the deadline and the official way to apply.",
+          },
+          {
+            q: "Ajira za IT Tanzania zinahitaji sifa gani?",
+            a: "Waajiri wengi huhitaji diploma au shahada ya sayansi ya kompyuta, TEHAMA au fani inayohusiana, pamoja na ujuzi wa vitendo wa zana zilizotajwa kwenye tangazo. Vyeti vya kitaaluma na mifano ya kazi ulizofanya huongeza nafasi yako.",
+          },
+          {
+            q: "How do I apply for IT jobs in Tanzania?",
+            a: "Open the vacancy below and apply through the official employer link or email on that listing before its deadline. Tailor your CV to the exact tools named in the advert. Applying is always free, never pay anyone for a job or an interview.",
+          },
+        ]
+      : [
+          {
+            q: `How do I apply for ${title.toLowerCase()}?`,
+            a: "Open the vacancy you want below and apply through the official employer link or email shown on that listing, before its deadline. Applying is always free, never pay anyone for a job or an interview.",
+          },
+          {
+            q: "How often are new jobs added?",
+            a: "New verified vacancies are added daily and expired jobs drop off automatically, so the jobs on this page are the ones you can still apply for.",
+          },
+        ];
+
   const jsonLd = [
     {
       "@context": "https://schema.org",
@@ -151,6 +179,15 @@ export async function TaxonomyPage({
         url: `${siteUrl}/jobs/${job.slug}`,
       })),
     },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqs.map((faq) => ({
+        "@type": "Question",
+        name: faq.q,
+        acceptedAnswer: { "@type": "Answer", text: faq.a },
+      })),
+    },
   ];
 
   return (
@@ -173,8 +210,14 @@ export async function TaxonomyPage({
           {title}
         </h1>
         <p className="mt-1.5 text-sm text-gray-500">
-          {jobs.length.toLocaleString()} open job{jobs.length === 1 ? "" : "s"} • Updated
-          daily • Applying is always free
+          {jobs.length.toLocaleString()} open job{jobs.length === 1 ? "" : "s"} • Updated{" "}
+          {new Date().toLocaleDateString("en-GB", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "Africa/Dar_es_Salaam",
+          })}{" "}
+          • Applying is always free
         </p>
 
         <div className="mt-4 space-y-3 text-[15px] leading-relaxed text-gray-700 dark:text-gray-300">
@@ -248,11 +291,37 @@ export async function TaxonomyPage({
           </div>
         </section>
 
+        <section className="mt-12">
+          <h2 className="text-lg font-bold mb-4 text-gray-900 dark:text-white">
+            Frequently asked questions
+          </h2>
+          <div className="space-y-5">
+            {faqs.map((faq) => (
+              <div key={faq.q}>
+                <h3 className="font-semibold text-gray-900 dark:text-white">{faq.q}</h3>
+                <p className="mt-1 text-[15px] leading-relaxed text-gray-700 dark:text-gray-300">
+                  {faq.a}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <AlertsCta className="mt-10" />
+
         <section className="mt-10 rounded-2xl border border-[#E5E5E0] dark:border-[#2A2A2A] bg-white dark:bg-[#141414] p-5 text-sm text-gray-600 dark:text-gray-300">
           <p className="mb-3">
             Popular searches:{" "}
+            <Link href="/ajira-mpya" className="font-semibold text-[#00A651] hover:underline">
+              Ajira Mpya
+            </Link>
+            {" · "}
             <Link href="/nafasi-za-kazi" className="font-semibold text-[#00A651] hover:underline">
               Nafasi za Kazi
+            </Link>
+            {" · "}
+            <Link href="/category/it" className="font-semibold text-[#00A651] hover:underline">
+              IT Jobs in Tanzania
             </Link>
             {" · "}
             <Link href="/ajira-za-leo" className="font-semibold text-[#00A651] hover:underline">

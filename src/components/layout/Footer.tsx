@@ -70,6 +70,7 @@ export function Footer() {
                 ["Engineering", "engineering"],
                 ["Accounting", "accounting"],
                 ["Driver", "driver"],
+                ["IT", "it"],
               ].map(([name, slug]) => (
                 <Link
                   key={slug}
@@ -112,9 +113,11 @@ export function Footer() {
             </p>
             <div className="flex flex-wrap gap-x-5 gap-y-2">
               {[
+                ["Ajira Mpya", "/ajira-mpya"],
                 ["Nafasi za Kazi", "/nafasi-za-kazi"],
                 ["Ajira za Leo", "/ajira-za-leo"],
                 ["Jobs in Tanzania", "/jobs-in-tanzania"],
+                ["IT Jobs in Tanzania", "/category/it"],
                 ["Ajira za Serikali", "/ajira-za-serikali"],
                 ["Internships", "/internships-in-tanzania"],
                 ["Closing Soon", "/closing-soon"],

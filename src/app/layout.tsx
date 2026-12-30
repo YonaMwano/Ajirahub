@@ -17,14 +17,18 @@ const siteUrl =
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "AjiraHub – Nafasi za Kazi Tanzania Leo",
+    default: "Ajira Tanzania – Nafasi za Kazi Leo | AjiraHub",
     template: "%s | AjiraHub",
   },
   description:
-    "Tafuta nafasi za kazi Tanzania kila siku. Jobs in Dar es Salaam, Arusha, Mwanza, Dodoma and more. Free job board for Tanzanians.",
+    "Ajira Tanzania: ajira mpya na ajira za leo kila siku — nafasi za kazi Dar es Salaam, Arusha, Mwanza, Dodoma na mikoani. Jobs in Tanzania updated daily, applying is always free.",
   keywords: [
+    "ajira Tanzania",
+    "ajira mpya",
+    "ajira za leo",
     "nafasi za kazi Tanzania",
     "jobs Tanzania",
+    "IT jobs Tanzania",
     "AjiraHub",
     "ajira Tanzania",
     "Dar es Salaam jobs",
@@ -50,9 +54,9 @@ export const metadata: Metadata = {
     locale: "en_TZ",
     url: siteUrl,
     siteName: "AjiraHub",
-    title: "AjiraHub – Nafasi za Kazi Tanzania Leo",
+    title: "Ajira Tanzania – Nafasi za Kazi Leo | AjiraHub",
     description:
-      "Tafuta nafasi za kazi Tanzania kila siku. Free job listings updated daily.",
+      "Ajira mpya na ajira za leo Tanzania kila siku. Free job listings updated daily — applying is always free.",
     images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "AjiraHub – Nafasi za Kazi Tanzania" }],
   },
   twitter: {

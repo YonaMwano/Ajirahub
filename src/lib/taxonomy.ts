@@ -52,8 +52,8 @@ export const CATEGORIES_TAXONOMY: TaxonomyEntry[] = [
   ),
   cat(
     "IT",
-    "IT jobs in Tanzania include software development, systems administration, network support, data and digital banking roles. A relevant diploma or degree plus practical skills — and sometimes certifications — help you stand out, so tailor your CV to the exact tools named in each vacancy.",
-    "Kazi za TEHAMA Tanzania zinajumuisha uundaji wa programu, usimamizi wa mifumo, mitandao na data. Ujuzi wa vitendo na vyeti vya kitaaluma huongeza nafasi yako."
+    "IT jobs in Tanzania include software development, systems administration, network engineering and support, cybersecurity, data analysis, ICT officer and digital banking roles at banks, telecoms, NGOs, government agencies and technology companies, mostly in Dar es Salaam with growing demand in Dodoma, Arusha, Mwanza and remote roles. Employers ask for a diploma or degree in computer science, information technology or a related field, plus practical skills with the exact tools named in the advert: programming languages, databases, networking, cloud platforms or support systems. Certifications in networking, cloud or security and a portfolio of real projects help you stand out, so tailor your CV to each vacancy and link to work you can show.",
+    "Ajira za IT Tanzania (kazi za TEHAMA) zinajumuisha uundaji wa programu (software development), usimamizi wa mifumo na mitandao, usalama wa mtandao, uchambuzi wa data, maafisa TEHAMA na huduma za benki kidijitali, hasa Dar es Salaam, Dodoma, Arusha na Mwanza, pamoja na kazi za mbali (remote). Waajiri huhitaji diploma au shahada ya sayansi ya kompyuta au TEHAMA na ujuzi wa vitendo wa zana zilizotajwa kwenye tangazo. Vyeti vya kitaaluma na mifano ya kazi ulizofanya huongeza nafasi yako.",
   ),
   cat(
     "Health",

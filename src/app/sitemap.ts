@@ -31,25 +31,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${site}/cv-service`,
-      lastModified: now,
+      lastModified: new Date("2026-12-25"),
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
       url: `${site}/for-employers`,
-      lastModified: now,
+      lastModified: new Date("2026-12-25"),
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
       url: `${site}/alerts`,
-      lastModified: now,
+      lastModified: new Date("2026-12-25"),
       changeFrequency: "monthly",
       priority: 0.7,
     },
     ...["/about", "/contact", "/privacy", "/terms"].map((path) => ({
       url: `${site}${path}`,
-      lastModified: now,
+      lastModified: new Date("2026-12-25"),
       changeFrequency: "monthly" as const,
       priority: 0.5,
     })),
@@ -103,7 +103,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           url: `${site}${page.path}`,
           lastModified: lastModified || now,
           changeFrequency: "daily" as const,
-          priority: 0.8,
+          priority: ["ajira-mpya", "ajira-za-leo", "nafasi-za-kazi"].includes(
+            page.key
+          )
+            ? 0.9
+            : 0.8,
         },
       ];
     }),

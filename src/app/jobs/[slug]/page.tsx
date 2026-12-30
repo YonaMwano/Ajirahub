@@ -357,6 +357,25 @@ export default async function JobDetailPage({
           </a>
         </div>
 
+        <nav aria-label="Popular job searches" className="mb-12 text-sm text-gray-600 dark:text-gray-300">
+          Popular searches:{" "}
+          <Link href="/ajira-mpya" className="font-semibold text-[#00A651] hover:underline">
+            Ajira Mpya
+          </Link>
+          {" · "}
+          <Link href="/ajira-za-leo" className="font-semibold text-[#00A651] hover:underline">
+            Ajira za Leo
+          </Link>
+          {" · "}
+          <Link href="/nafasi-za-kazi" className="font-semibold text-[#00A651] hover:underline">
+            Nafasi za Kazi Tanzania
+          </Link>
+          {" · "}
+          <Link href="/category/it" className="font-semibold text-[#00A651] hover:underline">
+            IT Jobs in Tanzania
+          </Link>
+        </nav>
+
         {similar.length > 0 && (
           <section>
             <h2 className="text-lg font-bold mb-4 text-gray-900 dark:text-white">Similar Jobs</h2>
