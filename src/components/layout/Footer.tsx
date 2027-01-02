@@ -113,6 +113,9 @@ export function Footer() {
             </p>
             <div className="flex flex-wrap gap-x-5 gap-y-2">
               {[
+                ["Nafasi za Kazi 2027", "/nafasi-za-kazi-2027"],
+                ["Nafasi za Kazi January 2027", "/nafasi-za-kazi-january-2027"],
+                ["Ajira Mpya 2027", "/ajira-mpya-2027"],
                 ["Ajira Mpya", "/ajira-mpya"],
                 ["Nafasi za Kazi", "/nafasi-za-kazi"],
                 ["Ajira za Leo", "/ajira-za-leo"],

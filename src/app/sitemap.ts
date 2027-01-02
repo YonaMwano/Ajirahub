@@ -103,7 +103,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           url: `${site}${page.path}`,
           lastModified: lastModified || now,
           changeFrequency: "daily" as const,
-          priority: ["ajira-mpya", "ajira-za-leo", "nafasi-za-kazi"].includes(
+          priority: [
+              "nafasi-za-kazi-2027",
+              "nafasi-za-kazi-january-2027",
+              "ajira-mpya-2027",
+              "ajira-mpya",
+              "ajira-za-leo",
+              "nafasi-za-kazi",
+            ].includes(
             page.key
           )
             ? 0.9

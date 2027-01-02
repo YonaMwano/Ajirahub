@@ -12,6 +12,9 @@ import { slugify } from "@/lib/taxonomy";
  */
 
 export type LandingKey =
+  | "nafasi-za-kazi-2027"
+  | "nafasi-za-kazi-january-2027"
+  | "ajira-mpya-2027"
   | "ajira-mpya"
   | "nafasi-za-kazi"
   | "ajira-za-leo"
@@ -47,6 +50,119 @@ const NEVER_PAY_SW =
   "Kuomba kazi ni bure kabisa — usilipe mtu yeyote kwa kazi au usaili, na omba kupitia kiungo au barua pepe rasmi ya mwajiri kabla ya tarehe ya mwisho.";
 
 export const LANDING_PAGES: LandingConfig[] = [
+  {
+    key: "nafasi-za-kazi-2027",
+    path: "/nafasi-za-kazi-2027",
+    title: "Nafasi za Kazi 2027 Tanzania",
+    h1: "Nafasi za Kazi 2027 Tanzania",
+    linkLabel: "Nafasi za Kazi 2027",
+    meta: (n) =>
+      `Nafasi za kazi 2027 Tanzania: ${n} open vacancies with 2027 deadlines — benki, NGO, serikali, afya na zaidi, tarehe za mwisho na njia rasmi za kuomba. Kuomba ni bure.`,
+    introEn: [
+      "Planning your job search for 2027? This page gathers every vacancy on AjiraHub whose application deadline falls in 2027, newest first, so you can see the year's hiring in one place: banks and financial institutions, NGOs and development programmes, government and public institutions, hospitals, schools, engineering firms and private companies, in Dar es Salaam and across the regions.",
+      "The list stays current all year. Fresh 2027 vacancies are added daily as employers advertise, and a job leaves this page automatically once its deadline passes, so everything below is still open to apply for. Open a listing to check the employer, location, requirements and closing date, then apply through the official link or email shown — early applications are read first, and some employers close a post once enough strong candidates apply.",
+      `Use the category and location links below to narrow the year down to your sector or city, and join the free WhatsApp or Telegram alerts so new 2027 openings reach you every morning. ${NEVER_PAY}`,
+    ],
+    introSw: `Unapanga kutafuta kazi mwaka 2027? Ukuta huu unakusanya nafasi zote za kazi Tanzania zenye tarehe ya mwisho ya kuomba ndani ya 2027 — benki, NGO, serikali, afya, elimu, uhandisi na makampuni binafsi, Dar es Salaam na mikoani. Nafasi mpya za 2027 huongezwa kila siku, na iliyopita tarehe huondolewa yenyewe. ${NEVER_PAY_SW}`,
+    faqs: [
+      {
+        q: "Nafasi za kazi 2027 zinapatikana wapi Tanzania?",
+        a: "Hapa: ukuta huu unaorodhesha nafasi zote zilizo wazi AjiraHub zenye tarehe ya mwisho mwaka 2027, zikisasishwa kila siku kadri waajiri wanavyotangaza nafasi mpya.",
+      },
+      {
+        q: "Which sectors are hiring in Tanzania in 2027?",
+        a: "Banking, NGOs and development programmes, government institutions, health, education and engineering advertise throughout the year. Use the category links on this page to see live counts per sector.",
+      },
+      {
+        q: "Je, kuomba nafasi za kazi 2027 kunalipiwa?",
+        a: "Hapana, kuomba kazi ni bure kabisa. Usilipe mtu yeyote kwa kazi au usaili — omba moja kwa moja kwa mwajiri kupitia njia rasmi iliyo kwenye tangazo.",
+      },
+    ],
+    guideLinks: [
+      { href: "/nafasi-za-kazi-january-2027", label: "Nafasi za kazi January 2027 (Januari 2027)" },
+      { href: "/ajira-mpya-2027", label: "Ajira mpya 2027 — newest jobs of 2027" },
+      { href: "/guides/how-to-write-a-cv-in-tanzania", label: "How to write a CV in Tanzania" },
+    ],
+    emptyText: "No jobs with 2027 deadlines are open right now. New vacancies are added daily — check back soon.",
+  },
+  {
+    key: "nafasi-za-kazi-january-2027",
+    path: "/nafasi-za-kazi-january-2027",
+    title: "Nafasi za Kazi January 2027 Tanzania",
+    h1: "Nafasi za Kazi January 2027 – Januari 2027",
+    linkLabel: "Nafasi za Kazi January 2027",
+    meta: (n) =>
+      `Nafasi za kazi January 2027 Tanzania: ${n} vacancies closing in Januari 2027, sorted by deadline — benki, NGO, serikali na afya, njia rasmi za kuomba. Kuomba ni bure.`,
+    introEn: [
+      "Start the year with a new job: these are the vacancies on AjiraHub whose application deadlines fall in January 2027, sorted so the soonest closing date comes first. January is a strong hiring month in Tanzania — banks, NGOs, government institutions, hospitals and companies open the year with fresh budgets and new posts, from Dar es Salaam to Dodoma, Mwanza, Arusha, Morogoro and Zanzibar.",
+      "Because every job below closes within January, timing matters. Read the requirements, prepare your CV, cover letter and certificates, and submit through the official employer link or email well before the deadline — portals and inboxes get busy on the final day, and a late application is not accepted however strong it is. New January vacancies are added daily, and each job leaves this page once its closing date passes.",
+      `If nothing below fits, browse the full nafasi za kazi 2027 list for February and later deadlines, or join the free WhatsApp and Telegram alerts for a daily digest. ${NEVER_PAY}`,
+    ],
+    introSw: `Anza mwaka na kazi mpya: hizi ni nafasi za kazi Tanzania zinazofungwa mwezi Januari 2027, zikipangwa kuanzia tarehe ya mwisho iliyo karibu zaidi. Januari ni mwezi mzuri wa ajira — benki, NGO, serikali, hospitali na makampuni hufungua mwaka na nafasi mpya. Andaa CV na vyeti vyako, kisha omba mapema kupitia njia rasmi ya mwajiri. ${NEVER_PAY_SW}`,
+    faqs: [
+      {
+        q: "Nafasi za kazi Januari 2027 ni zipi?",
+        a: "Ni nafasi zilizo kwenye ukuta huu: kazi zote zilizo wazi AjiraHub zenye tarehe ya mwisho ya kuomba ndani ya Januari 2027, zikipangwa kwa tarehe ya kufungwa na kusasishwa kila siku.",
+      },
+      {
+        q: "How do I apply for January 2027 jobs in Tanzania?",
+        a: "Open the vacancy you want, check the requirements and deadline, then apply through the official employer link or email shown on that listing. Apply several days before the closing date where you can.",
+      },
+      {
+        q: "What happens to this page after January 2027?",
+        a: "Once January deadlines pass, those jobs leave the page automatically. If no January 2027 vacancies remain open, the page stops being indexed and points you to the full nafasi za kazi 2027 list instead.",
+      },
+      {
+        q: "Je, ninalipa kuomba kazi za Januari 2027?",
+        a: "Hapana, kuomba ni bure kabisa. Usilipe mtu yeyote kwa kazi au usaili, hata kama tarehe ya mwisho inakaribia.",
+      },
+    ],
+    guideLinks: [
+      { href: "/nafasi-za-kazi-2027", label: "Nafasi za kazi 2027 — all 2027 deadlines" },
+      { href: "/closing-soon", label: "Jobs closing within 7 days" },
+      { href: "/guides/how-to-write-a-cover-letter-in-tanzania", label: "How to write a cover letter in Tanzania" },
+    ],
+    emptyText: "No jobs closing in January 2027 are open right now. Browse all nafasi za kazi 2027 instead.",
+  },
+  {
+    key: "ajira-mpya-2027",
+    path: "/ajira-mpya-2027",
+    title: "Ajira Mpya 2027 Tanzania",
+    h1: "Ajira Mpya 2027 Tanzania – New Jobs of 2027",
+    linkLabel: "Ajira Mpya 2027",
+    meta: (n) =>
+      `Ajira mpya 2027 Tanzania: the ${n} newest job vacancies added in 2027 on AjiraHub — bank, NGO, government, health and IT jobs with deadlines and official apply links. Kuomba ni bure.`,
+    introEn: [
+      "Ajira mpya 2027 means the new jobs of 2027 — and this page lists the vacancies added to AjiraHub since the year began, newest first. Every morning fresh employer adverts are verified and published here: bank and finance roles, NGO and development posts, government and public-institution vacancies, health, teaching, engineering and technology jobs, in Dar es Salaam and across Tanzania's regions.",
+      "Being early is a real advantage. Recruiters often shortlist as applications arrive and may close a vacancy once enough strong candidates have applied, even before the printed deadline. If you visit daily, start at the top: anything above the jobs you saw yesterday is new. Open a listing for the employer, location, requirements and closing date, then apply through the official link or email shown.",
+      `Everything below is still open — expired jobs drop off automatically — and each summary is written in our own words from the official advert. Join the free WhatsApp or Telegram alerts and the newest 2027 jobs will reach you every morning. ${NEVER_PAY}`,
+    ],
+    introSw: `Ajira mpya 2027 Tanzania: ukuta huu unaonyesha nafasi mpya za kazi zilizoongezwa AjiraHub tangu mwaka 2027 uanze, mpya kabisa kwanza — benki, NGO, serikali, afya, elimu na teknolojia, Dar es Salaam na mikoani. Kuomba mapema huongeza nafasi yako, kwa sababu waajiri wengi huchuja maombi yanapofika. ${NEVER_PAY_SW}`,
+    faqs: [
+      {
+        q: "Ajira mpya 2027 huongezwa lini?",
+        a: "Nafasi mpya zilizohakikiwa huongezwa kila siku asubuhi. Ukuta huu huonyesha ajira mpya zaidi za 2027 kwanza, kwa hiyo kazi zilizo juu ndizo zilizoongezwa mwisho.",
+      },
+      {
+        q: "What is the difference between ajira mpya 2027 and nafasi za kazi 2027?",
+        a: "Ajira mpya 2027 (this page) lists the newest vacancies added during 2027, newest first. Nafasi za kazi 2027 lists every open job whose deadline falls in 2027, including posts first advertised earlier.",
+      },
+      {
+        q: "How can I receive new 2027 jobs every day?",
+        a: "Join the free Ajira Tanzania WhatsApp Channel or Telegram channel from our alerts page. A short digest of the newest jobs is prepared every morning with links to the full listings.",
+      },
+      {
+        q: "Je, kuomba ajira mpya 2027 kunalipiwa?",
+        a: "Hapana, kuomba kazi ni bure kabisa. Usilipe mtu yeyote kwa kazi au usaili — omba kupitia njia rasmi ya mwajiri iliyo kwenye tangazo.",
+      },
+    ],
+    guideLinks: [
+      { href: "/alerts", label: "Pata ajira mpya kila siku — WhatsApp/Telegram alerts" },
+      { href: "/nafasi-za-kazi-2027", label: "Nafasi za kazi 2027 — all 2027 deadlines" },
+      { href: "/ajira-za-leo", label: "Ajira za leo (today's jobs + closing soon)" },
+    ],
+    emptyText: "No new 2027 jobs right now. New vacancies are added daily — check back soon.",
+  },
   {
     key: "ajira-mpya",
     path: "/ajira-mpya",
@@ -355,6 +471,31 @@ export function landingJobs(
 ): { jobs: Job[]; secondary: Job[] } {
   const newest = [...allJobs].sort(byNewest);
   switch (key) {
+    case "nafasi-za-kazi-2027":
+      return {
+        jobs: newest.filter((job) =>
+          String(job.deadline || "").startsWith("2027-")
+        ),
+        secondary: [],
+      };
+    case "nafasi-za-kazi-january-2027":
+      return {
+        jobs: newest
+          .filter((job) => String(job.deadline || "").startsWith("2027-01-"))
+          .sort(
+            (a, b) =>
+              new Date(String(a.deadline).slice(0, 10)).getTime() -
+              new Date(String(b.deadline).slice(0, 10)).getTime()
+          ),
+        secondary: [],
+      };
+    case "ajira-mpya-2027":
+      return {
+        jobs: newest
+          .filter((job) => String(job.posted_at || "").startsWith("2027-"))
+          .slice(0, 30),
+        secondary: [],
+      };
     case "ajira-mpya":
       return { jobs: newest.slice(0, 30), secondary: [] };
     case "nafasi-za-kazi":
