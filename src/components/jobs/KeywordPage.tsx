@@ -7,6 +7,7 @@ import { Footer } from "@/components/layout/Footer";
 import { JobCard } from "@/components/jobs/JobCard";
 import { FunnelCtaStrip } from "@/components/funnel/Funnel";
 import { AlertsCta } from "@/components/alerts/AlertsCta";
+import { DirectAdCard } from "@/components/ads/DirectAdCard";
 import { fetchOpenJobs } from "@/lib/open-jobs";
 import { categoryCounts, locationCounts } from "@/lib/taxonomy";
 import {
@@ -309,6 +310,8 @@ export async function KeywordLandingPage({ landingKey }: { landingKey: LandingKe
         <div className="mt-6">
           <FunnelCtaStrip />
         </div>
+
+        <DirectAdCard className="mt-6" />
 
         <JobList jobs={jobs} emptyText={config.emptyText} />
 

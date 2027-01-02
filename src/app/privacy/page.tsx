@@ -42,7 +42,10 @@ export default function PrivacyPage() {
         <h2>Advertising and cookies</h2>
         <p>
           AjiraHub shows advertising provided by Monetag on some pages (never
-          on job detail pages, so apply buttons are not interrupted).
+          on job detail pages, so apply buttons are not interrupted),
+          including clearly labelled &quot;Sponsored / Tangazo&quot; direct-link
+          offers that open the advertiser&apos;s website in a new tab only when
+          you tap that button.
           Advertising partners may use cookies or similar technologies to
           deliver and measure ads, including personalised ads based on your
           visits to this and other websites. You can block or delete cookies

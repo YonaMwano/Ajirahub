@@ -18,6 +18,7 @@ import Link from "next/link";
 import type { Job } from "@/types";
 import { openSeedJobs, seedJobKey } from "@/lib/seed-jobs";
 import { FunnelCtaStrip } from "@/components/funnel/Funnel";
+import { DirectAdCard } from "@/components/ads/DirectAdCard";
 import { isFeaturedActive } from "@/lib/funnel";
 import {
   categoryCounts,
@@ -335,6 +336,8 @@ export default async function HomePage({
         </section>
 
         <FunnelCtaStrip />
+
+        <DirectAdCard className="mb-8" />
 
         <div className="flex flex-col lg:flex-row gap-8">
           <div className="flex-1 min-w-0">

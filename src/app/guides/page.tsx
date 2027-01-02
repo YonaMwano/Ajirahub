@@ -4,6 +4,7 @@ import { TopBar } from "@/components/layout/TopBar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { GUIDES, guideWordCount } from "@/lib/guides";
+import { DirectAdCard } from "@/components/ads/DirectAdCard";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.ajirahub.online";
 
@@ -92,6 +93,8 @@ export default function GuidesPage() {
             </article>
           ))}
         </div>
+
+        <DirectAdCard className="mt-10" />
 
         <section className="mt-10 rounded-2xl border border-[#E5E5E0] dark:border-[#2A2A2A] bg-white dark:bg-[#141414] p-6">
           <h2 className="text-xl font-bold text-gray-900 dark:text-white">

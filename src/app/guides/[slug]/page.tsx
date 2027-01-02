@@ -5,6 +5,7 @@ import { TopBar } from "@/components/layout/TopBar";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { Footer } from "@/components/layout/Footer";
 import { GUIDES, getGuide, guideWordCount } from "@/lib/guides";
+import { DirectAdCard } from "@/components/ads/DirectAdCard";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.ajirahub.online";
 
@@ -241,6 +242,8 @@ export default async function GuidePage({
               for a job, an interview, or a promise of employment.
             </p>
           </section>
+
+          <DirectAdCard className="mt-10" />
 
           {relatedGuides.length > 0 && (
             <section className="mt-10">
